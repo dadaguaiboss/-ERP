@@ -1,6 +1,7 @@
 import { fields, Record } from "@mail/model/export";
 import { BlurManager } from "@mail/discuss/call/common/blur_manager";
 import { CallPermissionDialog } from "@mail/discuss/call/common/call_permission_dialog";
+import { setupCallSuggestions } from "@mail/discuss/call/common/call_suggestions";
 import { CALL_PROMOTE_FULLSCREEN } from "@mail/discuss/call/common/discuss_channel_model_patch";
 import { CALL_GRID_LAYOUT } from "@mail/discuss/call/common/call_layout";
 import { monitorAudio } from "@mail/utils/common/media_monitoring";
@@ -372,7 +373,11 @@ export class Rtc extends Record {
                 this.store["discuss.channel.rtc.session"].get(this._remotelyHostedSessionId)
             );
         },
+        onAdd() {
+            this._callSuggestionsCleanup = setupCallSuggestions(this.store);
+        },
         onDelete() {
+            this._callSuggestionsCleanup?.();
             if (this.channel) {
                 this.channel.promoteFullscreen = CALL_PROMOTE_FULLSCREEN.INACTIVE;
             }
@@ -429,6 +434,29 @@ export class Rtc extends Record {
     _crossTabTimeoutId;
     /** @type {number} count of how many times the p2p service attempted a connection recovery */
     _p2pRecoveryCount = 0;
+
+    callSuggestions = fields.Attr([], {
+        sort(s1, s2) {
+            return s2.priority - s1.priority;
+        },
+    });
+
+    get visibleCallSuggestion() {
+        return this.callSuggestions.find((s) => s.isVisible);
+    }
+
+    addCallSuggestion(targetActionId, config = {}) {
+        const existing = this.callSuggestions.find(
+            (s) => s.id === config.id && s.targetActionId === targetActionId
+        );
+        if (existing) {
+            return existing;
+        }
+        this.callSuggestions.push({ targetActionId, ...config, isVisible: false });
+        return this.callSuggestions.find(
+            (s) => s.id === config.id && s.targetActionId === targetActionId
+        );
+    }
 
     /**
      * Whether this tab serves as a remote for a call hosted on another tab.
