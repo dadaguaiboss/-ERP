@@ -22,9 +22,8 @@ export class PortalChatterService {
         return shadow;
     }
 
-    async initialize(env) {
-        const chatterEl = document.querySelector(".o_portal_chatter");
-        const props = {
+    getProps(chatterEl) {
+        return {
             resId: parseInt(chatterEl.getAttribute("data-res_id")),
             resModel: chatterEl.getAttribute("data-res_model"),
             composer:
@@ -33,6 +32,11 @@ export class PortalChatterService {
             twoColumns: chatterEl.getAttribute("data-two_columns") === "true" ? true : false,
             displayRating: chatterEl.getAttribute("data-display_rating") === "True" ? true : false,
         };
+    }
+
+    async initialize(env) {
+        const chatterEl = document.querySelector(".o_portal_chatter");
+        const props = this.getProps(chatterEl);
         const root = chatterEl.querySelector("#chatterRoot");
         if (props.twoColumns) {
             root.classList.add("p-0");

@@ -28,6 +28,10 @@ inclusion of rating directly within the customer portal discuss widget.
         'web.assets_unit_tests_setup': [
             'portal_rating/static/src/interactions/**/*',
             'portal_rating/static/src/xml/**/*',
+            'portal_rating/static/src/chatter/portal/**/*',
+            ('remove', 'portal_rating/static/src/chatter/portal/portal_chatter_patch.js'),
+            ('remove', 'portal_rating/static/src/chatter/portal/portal_chatter_patch.xml'),
+            ('remove', 'portal_rating/static/src/chatter/portal/portal_chatter_service_patch.js'),
         ],
         'portal.assets_chatter': [
             'portal_rating/static/src/chatter/portal/**/*',
