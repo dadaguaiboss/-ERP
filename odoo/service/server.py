@@ -60,7 +60,16 @@ from odoo.modules.registry import Registry
 from odoo.release import nt_service_name
 from odoo.tools import config, gc, osutil, OrderedSet, profiler
 from odoo.tools.cache import log_ormcache_stats
+<<<<<<< c71520e5873892c49ca130cffc499ec6f0cd8a20
 from odoo.tools.misc import stripped_sys_argv, dumpstacks, mute_logger
+||||||| 8dbe74ed8535b6ed8fe5200ebb91f38d168a6292
+from odoo.tools.misc import stripped_sys_argv, dumpstacks
+from .db import list_dbs
+=======
+from odoo.tools.misc import stripped_sys_argv, dumpstacks
+from odoo.tools.osutil import memory_info
+from .db import list_dbs
+>>>>>>> 81d5dde0febfc33c6d1662d4c6bfb3d5ad3b0768
 
 _logger = logging.getLogger(__name__)
 
@@ -72,18 +81,6 @@ thread_local = threading.local()
 
 # the model and method name that was called via rpc, for logging
 thread_local.rpc_model_method = ''
-
-
-def memory_info(process):
-    """
-    :return: the relevant memory usage according to the OS in bytes.
-    """
-    # psutil < 2.0 does not have memory_info, >= 3.0 does not have get_memory_info
-    pmem = (getattr(process, 'memory_info', None) or process.get_memory_info)()
-    # MacOSX allocates very large vms to all processes so we only monitor the rss usage.
-    if platform.system() == 'Darwin':
-        return pmem.rss
-    return pmem.vms
 
 
 def set_limit_memory_hard():
