@@ -321,7 +321,35 @@ class TestWebsiteSaleImage(HttpCaseWithWebsiteUser):
         # when there is a template image, the image must be obtained from the template
         self.assertEqual(template, template._get_image_holder())
 
+<<<<<<< ed716b1f2b1c8df2e688b0ac4c5ce1c137e57323:addons/website_sale/tests/test_product_image.py
 
+||||||| 65937b5cdc6c638a9e9ff7085cbab1567ca24142:addons/website_sale/tests/test_website_sale_image.py
+=======
+    def test_03_shop_zoom_grid_image_order(self):
+        image_red = _create_image(color='#FF0000', dims=(1800, 1500))
+        image_green = _create_image(color='#00FF00')
+        image_blue = _create_image(color='#0000FF')
+        image_purple = _create_image(color='#FF00FF')
+
+        product = self.env['product.product'].create({
+            'name': 'A Colorful Image',
+            'image_1920': image_red,
+            'website_published': True,
+            'product_variant_image_ids': [
+                Command.create({'name': 'image 1', 'image_1920': image_green}),
+                Command.create({'name': 'image 2', 'image_1920': image_blue}),
+                Command.create({'name': 'image 3', 'image_1920': image_purple}),
+            ],
+        })
+
+        self.env['website'].get_current_website().write({
+            'product_page_image_layout': 'grid',
+            'product_page_image_ratio': 'auto',
+        })
+
+        self.start_tour(product.website_url, 'website_sale.zoom_grid_image_order')
+
+>>>>>>> 207b2191eb374f589968e2f4b90cb6e95950d69b:addons/website_sale/tests/test_website_sale_image.py
 @tagged('post_install', '-at_install')
 class TestWebsiteSaleRemoveImage(HttpCase):
 
