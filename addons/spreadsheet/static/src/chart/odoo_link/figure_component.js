@@ -17,6 +17,7 @@ patch(spreadsheet.components.FigureComponent.prototype, {
     },
 });
 
+
 patch(spreadsheet.components.ScorecardChart.prototype, {
     async navigateToOdooLink(newWindow) {
         await navigateToOdoolinkFromChart(this.env, this.props.chartId, newWindow);
