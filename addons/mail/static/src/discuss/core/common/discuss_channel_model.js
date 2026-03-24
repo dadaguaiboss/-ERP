@@ -588,6 +588,11 @@ export class DiscussChannel extends Record {
         }
     }
 
+    /** @param {import("registries").ChannelCommandShape} command */
+    canExecuteCommand(command) {
+        return !command.condition || command.condition({ store: this.store, channel: this });
+    }
+
     async executeCommand(command, body = "") {
         await command.onExecute?.(this);
         if (command.methodName) {

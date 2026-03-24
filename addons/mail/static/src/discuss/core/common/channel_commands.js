@@ -5,11 +5,13 @@ const commandRegistry = registry.category("discuss.channel_commands");
 
 commandRegistry
     .add("help", {
+        id: "help",
         condition: ({ store }) => store.self_user && !store.self_user.share,
         help: _t("Show a helper message"),
         methodName: "execute_command_help",
     })
     .add("leave", {
+        id: "leave",
         condition: ({ store }) => store.self_user && !store.self_user.share,
         help: _t("Leave this channel"),
         /** @param {import("models").DiscussChannel} channel */
@@ -18,6 +20,7 @@ commandRegistry
         },
     })
     .add("who", {
+        id: "who",
         condition: ({ channel, store }) =>
             store.self_user &&
             !store.self_user.share &&

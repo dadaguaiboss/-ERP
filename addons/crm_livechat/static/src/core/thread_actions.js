@@ -22,7 +22,7 @@ registerThreadAction("create-lead", {
         );
     },
     actionPanelOuterClass: "bg-100",
-    condition: false, // managed by ThreadAction patch
+    condition: ({ channel, owner }) => channel?.allowCreateLead && !owner.isDiscussSidebarChannelActions,
     icon: "fa fa-handshake-o",
     name: _t("Create Lead"),
     sequence: 10,
