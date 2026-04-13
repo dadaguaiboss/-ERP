@@ -8,6 +8,7 @@ payment_method_public,payment.method.all,payment.method,base.group_public,r,
 payment_method_portal,payment.method.all,payment.method,base.group_portal,r,
 payment_method_employee,payment.method.all,payment.method,base.group_user,r,
 payment_method_system,payment.method.system,payment.method,base.group_system,crud,
+payment_method_company_rule,Access payment methods in own companies only,payment.method,,crud,"[('provider_id', 'access', 'read')]"
 payment_token_public_rule,Public users can access only their own tokens,payment.token,base.group_public,r,"[('partner_id', '=', user.partner_id.id)]"
 payment_token_portal_rule,Portal users can access only their own tokens,payment.token,base.group_portal,r,"[('partner_id', '=', user.partner_id.id)]"
 payment_token_user_rule,Users can access only their own tokens,payment.token,base.group_user,r,"[('partner_id', '=', user.partner_id.id)]"
