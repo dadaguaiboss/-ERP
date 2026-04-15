@@ -284,7 +284,7 @@ class MrpProduction(models.Model):
         compute='_compute_show_allocation',
         help='Technical Field used to decide whether the button "Allocation" should be displayed.')
     allow_workorder_dependencies = fields.Boolean('Allow Work Order Dependencies')
-    show_produce = fields.Boolean(compute='_compute_show_produce', help='Technical field to check if the produce button can be shown')
+    show_produce = fields.Boolean(compute='_compute_show_produce', help='Technical field to check if produce button can be shown')
     show_generate_bom = fields.Boolean('Show Generate BOM', compute='_compute_show_generate_bom')
     show_produce_all = fields.Boolean(compute='_compute_show_produce', help='Technical field to check if the close production button can be shown')
     is_outdated_bom = fields.Boolean("Outdated BoM", help="The BoM has been updated since creation of the MO")
@@ -910,12 +910,13 @@ class MrpProduction(models.Model):
     def _compute_show_produce(self):
         for production in self:
             state_ok = production.state in ('confirmed', 'progress', 'to_close')
-            if uom := production.uom_id:
-                partial_demand = not uom.is_zero(production.qty_producing) and uom.compare(production.qty_producing, production.product_qty) < 0
-            else:
-                partial_demand = 0 < production.qty_producing < production.product_qty
+            # if uom := production.uom_id:
+            #     partial_demand = not uom.is_zero(production.qty_producing) and uom.compare(production.qty_producing, production.product_qty) < 0
+            # else:
+            #     partial_demand = 0 < production.qty_producing < production.product_qty
             # Show 'Produce' as the primary button and 'Close Production' as the secondary button
-            production.show_produce = state_ok and partial_demand and production.picking_type_id.create_backorder != 'never'
+            # production.show_produce = state_ok and partial_demand and production.picking_type_id.create_backorder != 'never'
+            production.show_produce = state_ok and production.picking_type_id.create_backorder != 'never'
             # Only show the 'Close Production' primary button
             production.show_produce_all = state_ok and not production.show_produce
 

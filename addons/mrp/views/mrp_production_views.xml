@@ -232,32 +232,23 @@
                 <form string="Manufacturing Orders">
                 <header>
                     <field name="show_lock" invisible="1"/>
-                    <field name="show_produce" invisible="1"/>
                     <field name="show_produce_all" invisible="1"/>
                     <button name="button_mark_done" type="object" string="Produce" class="oe_highlight"
                             invisible="not move_raw_ids or not show_produce" data-hotkey="g"/>
-                    <button name="button_mark_done" type="object" string="Close Production" class="oe_highlight"
-                            invisible="not move_raw_ids or not show_produce_all" context="{'close_production': True, 'skip_backorder': True}" data-hotkey="g"/>
-
                     <button name="button_mark_done" type="object" string="Produce" class="oe_highlight"
                             invisible="move_raw_ids or not show_produce"
                             confirm="There are no components to consume. Are you still sure you want to continue?" data-hotkey="g"/>
-                    <button name="button_mark_done" type="object" string="Close Production" class="oe_highlight"
-                            invisible="move_raw_ids or not show_produce_all" context="{'close_production': True, 'skip_backorder': True}"
-                            confirm="There are no components to consume. Are you still sure you want to continue?" data-hotkey="g"/>
 
-                    <!-- 'Close Production' becomes a secondary button if 'Produce' is displayed. -->
-                    <button name="button_mark_done" type="object" string="Close Production"
-                            invisible="not move_raw_ids or not show_produce" context="{'close_production': True, 'skip_backorder': True}" data-hotkey="g"/>
-                    <button name="button_mark_done" type="object" string="Close Production"
-                            invisible="move_raw_ids or not show_produce" context="{'close_production': True, 'skip_backorder': True}"
+                    <button name="button_mark_done" type="object" string="Produce" class="oe_highlight"
+                            invisible="not move_raw_ids or not show_produce_all" context="{'close_production': True, 'skip_backorder': True}" data-hotkey="g"/>
+                    <button name="button_mark_done" type="object" string="Produce" class="oe_highlight"
+                            invisible="move_raw_ids or not show_produce_all" context="{'close_production': True, 'skip_backorder': True}"
                             confirm="There are no components to consume. Are you still sure you want to continue?" data-hotkey="g"/>
 
                     <button name="action_confirm" invisible="state != 'draft'" string="Confirm" type="object" class="oe_highlight" data-hotkey="q"/>
                     <button name="button_plan" type="object" string="Plan" class="oe_highlight"
                             invisible="state not in ('confirmed', 'progress', 'to_close') or is_planned or qty_producing" data-hotkey="z"/>
                     <button name="button_unplan" type="object" string="Unplan" invisible="not is_planned or state in ['cancel', 'done']" data-hotkey="z"/>
-
                     <button name="action_start"  type="object" string="Start" invisible="state != 'confirmed'"/>
                     <button name="action_assign" invisible="state in ('draft', 'done', 'cancel') or not reserve_visible" string="Check availability" type="object" data-hotkey="c"/>
                     <button name="do_unreserve" type="object" string="Unreserve" invisible="not unreserve_visible" data-hotkey="w"/>
