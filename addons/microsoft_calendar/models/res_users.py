@@ -133,6 +133,9 @@ class ResUsers(models.Model):
             'microsoft_calendar_sync_token': False,
             'microsoft_last_sync_date': False
         })
+        self.env.user.calendar_ids.write({
+            'google_sync_token': False,
+        })
 
     @api.model
     def restart_microsoft_synchronization(self):
