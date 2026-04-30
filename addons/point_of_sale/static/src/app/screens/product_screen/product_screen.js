@@ -71,6 +71,7 @@ export class ProductScreen extends Component {
         });
 
         this.barcodeReader = useService("barcode_reader");
+        // TODO: remove in master
         this.sound = useService("mail.sound_effects");
 
         useBarcodeReader({
@@ -240,8 +241,7 @@ export class ProductScreen extends Component {
         const product = await this._getProductByBarcode(code);
 
         if (!product) {
-            this.sound.play("error");
-            this.barcodeReader.showNotFoundNotification(code);
+            this.barcodeReader.handleUnknownBarcode(code);
             return;
         }
 

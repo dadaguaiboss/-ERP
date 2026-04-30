@@ -7,14 +7,25 @@ import { BarcodeParser } from "@barcodes/js/barcode_parser";
 import { GS1BarcodeError } from "@barcodes_gs1_nomenclature/js/barcode_parser";
 
 export class BarcodeReader {
-    static serviceDependencies = ["dialog", "hardware_proxy", "notification", "action", "orm"];
-    constructor(parser, { dialog, hardware_proxy, notification, action, orm }) {
+    static serviceDependencies = [
+        "dialog",
+        "hardware_proxy",
+        "notification",
+        "action",
+        "orm",
+        "mail.sound_effects",
+    ];
+    constructor(
+        parser,
+        { dialog, hardware_proxy, notification, action, orm, "mail.sound_effects": sound }
+    ) {
         this.parser = parser;
         this.dialog = dialog;
         this.action = action;
         this.orm = orm;
         this.hardwareProxy = hardware_proxy;
         this.notification = notification;
+        this.sound = sound;
         this.setup();
     }
 
@@ -42,6 +53,9 @@ export class BarcodeReader {
         };
     }
 
+    getCbMaps() {
+        return this.exclusiveCbMap ? [this.exclusiveCbMap] : [...this.cbMaps];
+    }
     scan(code) {
         return this.mutex.exec(() => this._scan(code));
     }
@@ -50,7 +64,7 @@ export class BarcodeReader {
             return;
         }
 
-        const cbMaps = this.exclusiveCbMap ? [this.exclusiveCbMap] : [...this.cbMaps];
+        const cbMaps = this.getCbMaps();
 
         let parseBarcode;
         try {
@@ -73,12 +87,16 @@ export class BarcodeReader {
         } else {
             const cbs = cbMaps.map((cbMap) => cbMap[parseBarcode.type]).filter(Boolean);
             if (cbs.length === 0) {
-                this.showNotFoundNotification(parseBarcode);
+                this.handleUnknownBarcode(parseBarcode);
             }
             for (const cb of cbs) {
                 await cb(parseBarcode);
             }
         }
+    }
+    handleUnknownBarcode(code) {
+        this.sound.play("error");
+        this.showNotFoundNotification(code);
     }
     showNotFoundNotification(code) {
         this.notification.add(

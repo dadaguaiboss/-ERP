@@ -1,3 +1,5 @@
+/* global Sha1 */
+
 import { patch } from "@web/core/utils/patch";
 import { PosStore } from "@point_of_sale/app/store/pos_store";
 import { browser } from "@web/core/browser/browser";
@@ -7,6 +9,9 @@ patch(PosStore.prototype, {
         this.employeeBuffer = [];
         await super.setup(...arguments);
         if (this.config.module_pos_hr) {
+            if (this.barcodeReader) {
+                this.barcodeReader.pos = this;
+            }
             this.login = Boolean(odoo.from_backend) && !this.config.module_pos_hr;
             if (!this.hasLoggedIn) {
                 this.showScreen("LoginScreen");
@@ -24,6 +29,9 @@ patch(PosStore.prototype, {
     get employeeIsAdmin() {
         const cashier = this.get_cashier();
         return cashier._role === "manager";
+    },
+    getEmployeeByBadge(barcode) {
+        return this.models["hr.employee"].find((emp) => emp._barcode === Sha1.hash(barcode));
     },
     checkPreviousLoggedCashier() {
         if (this.config.module_pos_hr) {
