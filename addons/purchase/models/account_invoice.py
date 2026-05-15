@@ -129,6 +129,20 @@ class AccountMove(models.Model):
                 continue
             move.is_purchase_matched = True
 
+    @api.depends("purchase_id")
+    def _compute_incoterm_location(self):
+        super()._compute_incoterm_location()
+        for move in self:
+            purchase_locations = move.line_ids.purchase_line_id.order_id.mapped(
+                "incoterm_location"
+            )
+            incoterm_res = next(
+                (incoterm for incoterm in purchase_locations if incoterm), False
+            )
+            # if multiple purchase order we take an incoterm that is not false
+            if incoterm_res:
+                move.incoterm_location = incoterm_res
+
     @api.depends('line_ids.purchase_line_id')
     def _compute_origin_po_count(self):
         for move in self:
