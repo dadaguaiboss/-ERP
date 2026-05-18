@@ -48,6 +48,7 @@ export class MassMailingHtmlField extends HtmlField {
         Object.assign(this.state, {
             showThemeSelector: this.props.record.isNew,
             activeTheme: undefined,
+            showFullscreen: false,
         });
 
         if (this.state.showThemeSelector) {
@@ -171,7 +172,9 @@ export class MassMailingHtmlField extends HtmlField {
             readonly: this.props.readonly,
             showThemeSelector: this.state.showThemeSelector,
             showCodeView: this.state.showCodeView,
+            showFullscreen: this.state.showFullscreen,
             withBuilder: this.withBuilder,
+            saveRecord: this.saveRecord.bind(this),
         };
         if (this.env.debug) {
             Object.assign(props, {
@@ -179,6 +182,10 @@ export class MassMailingHtmlField extends HtmlField {
             });
         }
         return props;
+    }
+
+    async saveRecord() {
+        await this.props.record.save();
     }
 
     /**
@@ -280,6 +287,7 @@ export class MassMailingHtmlField extends HtmlField {
                                     "FIELD_IS_DIRTY",
                                     this.lastChangeId !== changeId
                                 );
+                                this.state.showFullscreen = true;
                             },
                             () => {}
                         );

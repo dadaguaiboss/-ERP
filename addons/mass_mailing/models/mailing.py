@@ -2,10 +2,12 @@
 
 import base64
 from collections import defaultdict
+from datetime import UTC
 import hashlib
 import hmac
 import io
 import logging
+from zoneinfo import ZoneInfo
 import lxml
 import random
 import re
@@ -76,7 +78,8 @@ class MailingMailing(models.Model):
 
     active = fields.Boolean(default=True, tracking=True)
     subject = fields.Char(
-        'Subject', required=True, translate=False)
+        'Subject', required=True, translate=False,
+        default=lambda self: _("New Mailing, %(datetime_now)s", datetime_now=fields.Datetime.now().replace(tzinfo=UTC).astimezone(ZoneInfo(self.env.user.tz or 'UTC')).strftime("%d %B, %H:%M")))
     preview = fields.Char(
         'Preview', translate=False,
         render_engine='inline_template', render_options={'post_process': True})

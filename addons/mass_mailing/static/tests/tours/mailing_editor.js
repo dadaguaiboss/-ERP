@@ -22,6 +22,10 @@ registry.category("web_tour.tours").add('mailing_editor', {
     content: 'wait for the editor to be rendered',
     trigger: '[name="body_arch"] :iframe .o_savable[data-editor-message="Drag blocks here"]',
 }, {
+    content: "Open the mailing in full-screen mode",
+    trigger: ":iframe .o_mail_wrapper",
+    run: "click",
+}, {
     trigger: '.o_snippet[name="Text"] button',
     content: 'Click the "Text" snippet category to drop a snippet in the editor',
     run: "click",
@@ -36,10 +40,14 @@ registry.category("web_tour.tours").add('mailing_editor', {
     content: 'verify that the title was inserted properly in the editor',
     trigger: '[name="body_arch"] :iframe .o_savable h1',
 }, {
+    content: 'remove contents of Subject field',
+    trigger: '[name="subject"] input[type="text"]',
+    run: "edit",
+}, {
     trigger: 'button.o_form_button_save',
     run: "click",
 }, {
-    content: 'verify that the save failed (since the field "subject" was not set and it is required)',
+    content: 'verify that the save failed (since the field "subject" was blanked and it is required)',
     trigger: 'label.o_field_invalid',
 }, {
     content: 'verify that the edited mailing body was not lost during the failed save',
