@@ -155,8 +155,8 @@ class ResUsers(models.Model):
             recurrences_write_dates = {r.id: r.write_date for r in odoo_recurrences}
             events_write_dates = {e.id: e.write_date for e in odoo_events}
 
-            synced_recurrences |= self.env['calendar.recurrence']._sync_google2odoo(recurrences_to_sync, recurrences_write_dates, calendar)
-            synced_events |= self.env['calendar.event']._sync_google2odoo(events_to_sync, events_write_dates, calendar, default_reminders=default_reminders)
+            synced_recurrences |= self.env['calendar.recurrence']._sync_google2odoo(recurrences_to_sync, calendar, recurrences_write_dates)
+            synced_events |= self.env['calendar.event']._sync_google2odoo(events_to_sync, calendar, events_write_dates, default_reminders=default_reminders)
 
         if not self._check_pending_odoo_records():
             return synced_recurrences or synced_events
@@ -268,6 +268,7 @@ class ResUsers(models.Model):
     @api.model
     def restart_google_synchronization(self):
         self.env.user.google_synchronization_stopped = False
+        self.env['calendar.calendar']._restart_google_sync()
         self.env['calendar.recurrence']._restart_google_sync()
         self.env['calendar.event']._restart_google_sync()
 
