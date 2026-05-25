@@ -33,8 +33,8 @@ class TestUblExportBis3InvoiceBEDownPayment(TestUblExportBis3BE):
 
         invoice = self._create_down_payment_invoice(
             sale_order=sale_order,
-            amount_type='percentage',
-            amount=40.0,
+            amount_type='fixed',
+            amount=3648.38 * 0.40,
             post=True,
         )
         self._generate_invoice_ubl_file(invoice)
