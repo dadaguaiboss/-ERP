@@ -33,4 +33,12 @@ class AccountChartTemplate(models.AbstractModel):
             if 'tax_ids' in data:
                 del data['tax_ids']
 
+        # Remove the accounts from association
+        res.pop('account_assoc_4757', None)
+        res.pop('account_assoc_4707', None)
+
+        # We change the name to the accounts that we have to adapt thtm to association
+        res['account_common_canary_475700'] = {'name@es': _('Hacienda Pública, deudora por colaboración en la entrega y distribución de subvenciones (art.12 Ley de Subvenciones')}
+        res['account_common_canary_470700'] = {'name@es': _('Hacienda Pública, acreedora por subvenciones recibidas en concepto de entidad colaboradora (art.12 Ley de Subvenciones)')}
+
         return res
