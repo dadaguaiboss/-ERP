@@ -9,7 +9,6 @@ import {
     unwrapContents,
 } from "@html_editor/utils/dom";
 import {
-    allowsParagraphRelatedElements,
     getDeepestEditablePosition,
     getDeepestPosition,
     isElement,
@@ -20,7 +19,6 @@ import {
     isPhrasingContent,
     isProtected,
     isProtecting,
-    isTangible,
     isVisibleTextNode,
     listElementSelector,
 } from "@html_editor/utils/dom_info";
@@ -182,7 +180,6 @@ export class ListPlugin extends Plugin {
         /** Handlers */
         on_deleted_handlers: this.adjustListPaddingOnDelete.bind(this),
         on_will_insert_separator_handlers: this.exitList.bind(this),
-        on_will_insert_node_handlers: this.onWillInsertNode.bind(this),
 
         /** Processors */
         normalize_processors: this.normalize.bind(this),
@@ -217,6 +214,19 @@ export class ListPlugin extends Plugin {
                         return true;
                     }
                 }
+            }
+        },
+        is_boundary_insertion_block_mergeable_predicates: (referenceBlock) => {
+            if (isListItemElement(referenceBlock)) {
+                return true;
+            }
+        },
+        is_parent_compatible_for_insertion_predicates: (parent, blockToInsert) => {
+            if (
+                isListItemElement(parent) &&
+                !this.dependencies.split.isUnsplittable(blockToInsert)
+            ) {
+                return false;
             }
         },
 
@@ -844,25 +854,9 @@ export class ListPlugin extends Plugin {
     // Handlers of other plugins commands
     // --------------------------------------------------------------------------
 
-    onWillInsertNode(nodeToInsert, reference) {
-        if (
-            isBlock(nodeToInsert) &&
-            !allowsParagraphRelatedElements(reference) &&
-            isListItemElement(reference.parentElement) &&
-            isBlock(nodeToInsert) &&
-            this.dependencies.split.isUnsplittable(nodeToInsert)
-        ) {
-            const br = document.createElement("br");
-            if (isEmptyBlock(reference) || !isTangible(reference)) {
-                reference.before(br);
-            } else {
-                reference.after(br);
-            }
-        }
-    }
     processNodeToInsert(nodeToInsert, reference) {
         const container = closestBlock(reference);
-        if (isListItemElement(container) && isParagraphRelatedElement(nodeToInsert)) {
+        if (container && isListItemElement(container) && isParagraphRelatedElement(nodeToInsert)) {
             nodeToInsert = this.dependencies.dom.setTagName(nodeToInsert, "LI");
         }
         const listEl = container && closestElement(container, listElementSelector);

@@ -9,6 +9,9 @@ import { isNotAllowedContent } from "./selection_plugin";
 import { endPos, startPos } from "@html_editor/utils/position";
 import { childNodes, getConnectedParents } from "@html_editor/utils/dom_traversal";
 
+/**
+ * @typedef {((el: HTMLElement) => boolean | void)[]} are_inlines_allowed_at_root_predicates
+ */
 export class NoInlineRootPlugin extends Plugin {
     static id = "noInlineRoot";
     static dependencies = ["baseContainer", "selection", "history", "dom"];
