@@ -47,7 +47,7 @@ export class MailNotification extends models.ServerModel {
             );
             data.persona = mailDataHelpers.Store.one(
                 ResPartner.browse(notification.res_partner_id),
-                makeKwArgs({ fields: ["name"] })
+                makeKwArgs({ fields: ["name", "display_name"] })
             );
             store.add(this.browse(notification.id), data);
         }
