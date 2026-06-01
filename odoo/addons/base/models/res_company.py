@@ -491,3 +491,8 @@ class ResCompany(models.Model):
     @ormcache()
     def _get_company_partner_ids(self):
         return tuple(self.env['res.company'].sudo().with_context(active_test=False).search([]).partner_id.ids)
+
+    @ormcache('self.id', cache='stable')
+    def _get_zeep_cache(self):
+        """Return the mutable cache bucket used by ``odoo.tools.zeep`` for XSDs/WSDLs"""
+        return {}
