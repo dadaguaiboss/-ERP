@@ -308,10 +308,10 @@
                                                         colspan="1"
                                                         t-if="hide_details or (hide_prices and grouped_line['display_type'] not in ('line_section', 'line_subsection'))"
                                                         class="o_td_quantity text-end">
-                                                        <!-- If line is hide composition, always show 1 unit -->
+                                                        <!-- If line is hide composition, show section qty and uom -->
                                                         <div t-if="hide_details">
-                                                            <span>1.00</span>
-                                                            <span groups="uom.group_uom">Units</span>
+                                                            <span t-field="line.section_qty"/>
+                                                            <span t-field="line.section_uom_id"/>
                                                         </div>
                                                         <!-- Else, show the line quantity -->
                                                         <div t-if="hide_prices and grouped_line['display_type'] not in ('line_section', 'line_subsection')">

@@ -308,7 +308,8 @@
                                     </span>
                                 </td>
                                 <td name="td_section_group_quantity" class="text-end text-nowrap">
-                                    <span>1.00 Units</span>
+                                    <span t-field="line.section_qty"/>
+                                    <span t-field="line.section_uom_id"/>
                                 </td>
                                 <td name="td_section_group_priceunit" class="text-end text-nowrap">
                                     <span

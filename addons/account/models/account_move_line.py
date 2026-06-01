@@ -365,6 +365,8 @@ class AccountMoveLine(models.Model):
         string="Hide Prices",
         help="If checked, the prices of the lines below this section will not be displayed in reports and portal.",
     )
+    section_qty = fields.Float(string="Section Quantity")
+    section_uom_id = fields.Many2one(comodel_name="uom.uom", string="Section Unit of Measure")
     parent_id = fields.Many2one(
         'account.move.line',
         string="Parent Section Line",
