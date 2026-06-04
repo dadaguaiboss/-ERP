@@ -165,8 +165,9 @@ class CalendarEvent(models.Model):
     # description
     name = fields.Char('Meeting Subject', required=True)
     calendar_id = fields.Many2one('calendar.calendar', string='Calendar', index='btree',
-        compute='_compute_calendar_id', store=True, readonly=False,
-        domain=lambda self: [("user_id", "=", self.env.user.id), ("is_readonly", "=", False)], ondelete='cascade')
+        compute='_compute_calendar_id', store=True, readonly=False, ondelete='cascade',
+        domain='[("id", "in", available_calendar_ids)]')
+    available_calendar_ids = fields.Many2many('calendar.calendar', compute='_compute_available_calendar_ids')
     show_calendar_in_quickcreate = fields.Boolean(compute='_compute_show_calendar_in_quickcreate')
     show_calendar_in_form = fields.Boolean(compute='_compute_show_calendar_in_form')
     calendar_color = fields.Integer(related='calendar_id.color')
@@ -322,7 +323,7 @@ class CalendarEvent(models.Model):
     @api.depends('user_id')
     def _compute_calendar_id(self):
         for event in self:
-            event.calendar_id = event.user_id.get_primary_calendar()
+            event.calendar_id = event.user_id.primary_calendar
 
     @api.depends("attendee_ids")
     def _compute_should_show_status(self):
@@ -374,18 +375,28 @@ class CalendarEvent(models.Model):
     @api.depends('user_id')
     def _compute_show_calendar_in_quickcreate(self):
         for event in self:
-            event.show_calendar_in_quickcreate = len(event.user_id.calendar_ids) > 1
+            event.show_calendar_in_quickcreate = len(event.user_id.writable_calendar_ids) > 1
 
     @api.depends('user_id')
     def _compute_show_calendar_in_form(self):
         for event in self:
-            event.show_calendar_in_form = event.calendar_id.user_id == self.env.user
+            event.show_calendar_in_form = event.calendar_id.owner == self.env.user
+
+    @api.depends('user_id')
+    def _compute_available_calendar_ids(self):
+        for event in self:
+            event.available_calendar_ids = event.user_id.writable_calendar_ids
 
     @api.depends('partner_ids')
     @api.depends_context('uid')
     def _compute_user_can_edit(self):
         for event in self:
-            if event.calendar_id.is_readonly:
+            # Attendee write rights are checked using the guests_readonly flag on an event
+            # If the user is not in the attendee list, and they weren't granted write access to the calendar,
+            # they cannot edit the event.
+            if (self.env.user.partner_id not in event.partner_ids
+                    and event.calendar_id
+                    and not event.calendar_id.user_has_write_access):
                 event.user_can_edit = False
                 continue
             # By default, only current attendees and the organizer can edit the event.
@@ -1930,7 +1941,7 @@ class CalendarEvent(models.Model):
     def _get_public_fields(self):
         return self._get_recurrent_fields() | self._get_time_fields() | self._get_custom_fields() | {
             'id', 'active', 'allday',
-            'duration', 'user_id', 'interval', 'partner_id',
+            'duration', 'user_id', 'interval', 'partner_id', 'calendar_id',
             'count', 'rrule', 'recurrence_id', 'show_as', 'privacy'}
 
     @api.model
