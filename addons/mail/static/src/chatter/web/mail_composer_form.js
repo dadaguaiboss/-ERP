@@ -14,7 +14,7 @@ export class MailComposerFormController extends formView.Controller {
     static defaultProps = { fullComposerBus: new EventBus() };
     setup() {
         super.setup();
-        toRaw(this.env.dialogData).model = "mail.compose.message";
+        toRaw(this.env.dialogData).model = this.props.resModel;
         useSubEnv({
             fullComposerBus: this.props.fullComposerBus,
         });
@@ -45,10 +45,15 @@ export class MailComposerFormRenderer extends formView.Renderer {
         );
 
         const getActiveMailThreads = () => {
-            // composer does not store res_ids past a certain limit, assume active_ids is used
-            const resIds = this.props.record.data.res_ids
-                ? JSON.parse(this.props.record.data.res_ids)
+            let resIds;
+            if (this.props.record.resModel === "mail.scheduled.message") {
+                resIds = [this.props.record.data.res_id.resId];
+            } else {
+                // composer does not store res_ids past a certain limit, assume active_ids is used
+                resIds = this.props.record.data.res_ids
+                    ? JSON.parse(this.props.record.data.res_ids)
                 : this.props.record.context.active_ids;
+            }
             return resIds.map((resId) => {
                 const thread = this.mailStore.Thread.insert({
                     model: this.props.record.data.model,
