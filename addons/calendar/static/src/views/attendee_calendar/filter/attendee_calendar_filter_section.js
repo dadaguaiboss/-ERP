@@ -1,6 +1,5 @@
 import { CalendarFilterSection } from "@web/views/calendar/calendar_filter_section/calendar_filter_section";
 import { _t } from "@web/core/l10n/translation";
-import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { FormViewDialog } from "@web/views/view_dialogs/form_view_dialog";
 import { CalendarFormDialog } from "@calendar/views/calendar_form/calendar_form_dialog";
@@ -21,9 +20,11 @@ export class AttendeeCalendarFilterSection extends CalendarFilterSection {
     * Add a create calendar option to the selection
     */
     async loadSource(request) {
+        console.log("loadSource", this.props.model)
         const resModel = this.props.model.fields[this.section.fieldName].relation;
+        const writeModel = this.props.model.meta.filtersInfo[this.section.fieldName].writeResModel
         const activeIds = this.section.filters.map((f) => f.value);
-        const domain = [["id", "not in", activeIds], ["user_id", "=", user.userId]];
+        const domain = [["id", "not in", activeIds], ["user_has_read_access", "=", true]];
         const records = await this.orm.call(resModel, "name_search", [], {
             name: request,
             operator: "ilike",
@@ -36,8 +37,9 @@ export class AttendeeCalendarFilterSection extends CalendarFilterSection {
                 id: result[0],
             },
             label: result[1],
-            onSelect: () => {
-                return this.props.model.createFilter(this.section.fieldName, result[0]);
+            onSelect: async () => {
+                await this.orm.write(writeModel, [result[0]], {"is_filter_active": true});
+                await this.props.model.load();
             },
         }));
 
@@ -74,13 +76,7 @@ export class AttendeeCalendarFilterSection extends CalendarFilterSection {
             context: {
                 form_view_ref: "calendar.calendar_calendar_view_form_dialog",
             },
-            onRecordSaved: async (result) => {
-                await this.orm.create('calendar.calendar.filter', [{
-                    user_id: this.env.uid,
-                    calendar_id: result.resId,
-                    active: true,
-                    is_checked: true,
-                }]);
+            onRecordSaved: async () => {
                 this.props.model.load()
             },
         });
