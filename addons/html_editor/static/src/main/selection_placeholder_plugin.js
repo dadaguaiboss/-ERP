@@ -131,7 +131,6 @@ export class SelectionPlaceholderPlugin extends Plugin {
                     const siblings = side === "before" ? [sibling, blocker] : [blocker, sibling];
                     // Insert the placeholder.
                     blocker[side](placeholder);
-                    console.warn("added a selection placeholder");
                     pendingMarginUpdates.push({
                         placeholder,
                         siblings,
@@ -185,7 +184,6 @@ export class SelectionPlaceholderPlugin extends Plugin {
      * @param {Element} placeholder
      */
     persistPlaceholder(placeholder) {
-        console.warn("persisted a placeholder");
         placeholder.removeAttribute(PLACEHOLDER_ATTRIBUTE);
         this.cleanBlinker(placeholder);
         placeholder.removeAttribute("style");
