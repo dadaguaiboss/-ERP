@@ -23,6 +23,7 @@ from ...webauthn.helpers.structs import (
     PublicKeyCredentialType,
     TokenBindingStatus,
 )
+from ...webauthn.helpers.mobile_utils import is_valid_apk_key_hash
 
 
 @dataclass
@@ -108,9 +109,10 @@ def verify_authentication_response(
 
     if isinstance(expected_origin, str):
         if expected_origin != client_data.origin:
-            raise InvalidAuthenticationResponse(
-                f'Unexpected client data origin "{client_data.origin}", expected "{expected_origin}"'
-            )
+            if not is_valid_apk_key_hash(client_data.origin):
+                raise InvalidAuthenticationResponse(
+                    f'Unexpected client data origin "{client_data.origin}", expected "{expected_origin}"'
+                )
     else:
         try:
             expected_origin.index(client_data.origin)
