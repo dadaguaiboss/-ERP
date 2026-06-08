@@ -55,6 +55,14 @@ export class CheckBox extends Component {
             type: Boolean,
             optional: true,
         },
+        title: {
+            type: String,
+            optional: true,
+        },
+        ariaLabel: {
+            type: String,
+            optional: true,
+        },
     };
 
     rootRef = signal(null);
