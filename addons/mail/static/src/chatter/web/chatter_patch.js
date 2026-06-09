@@ -331,6 +331,7 @@ const chatterPatch = {
     },
 
     onClickAddAttachments() {
+        this.state.showPinnedMessages = false;
         if (this.attachments.length === 0) {
             return;
         }
@@ -351,6 +352,7 @@ const chatterPatch = {
         }
     },
     onClickPinnedMessages() {
+        this.state.isAttachmentBoxOpened = false;
         this.state.showPinnedMessages = !this.state.showPinnedMessages;
         if (this.state.showPinnedMessages) {
             this.state.thread?.fetchPinnedMessages();
