@@ -36,6 +36,15 @@ class WebsiteBackend(http.Controller):
     def get_iframe_fallback(self):
         return request.render('website.iframefallback')
 
+    @http.route('/website/get_current_website_for_company', type="jsonrpc", auth='user', readonly=True)
+    def get_current_website_for_company(self, context=None):
+        """Return the host website or the active company's default website."""
+        # We need to do that in order to have the correct company_id, with orm.call it's fine, not with rpc
+        # They don't pass the same context it seems, so we have to pass it explictly
+        company = self.env(context=dict(self.env.context, **context)).company
+        host_id = self.env.context.get('host_id')
+        return host_id if host_id in company.website_id.ids else company.website_id.id
+
 
 class WebsiteBackendHome(Home):
 
