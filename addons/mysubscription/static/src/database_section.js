@@ -35,6 +35,7 @@ export class DatabaseSection extends Component {
     }
 
     get showDatabaseSelector() {
+        console.log('this.databases: ', this.databases); // PEEK
         return this.databases.length > 1;
     }
 

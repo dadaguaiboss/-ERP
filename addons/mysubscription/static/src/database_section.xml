@@ -20,7 +20,7 @@
                 <!-- <div class="col-lg-9 mb-4"/> -->
             <!-- </div> -->
 
-            <DashboardBlock subtitle.translate="Selection">
+            <DashboardBlock subtitle.translate="Selection" t-if="this.showDatabaseSelector">
                 <div>Select the database you want to act on</div>
 
                 <t t-set-slot="content">
