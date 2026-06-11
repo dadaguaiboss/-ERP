@@ -17,6 +17,7 @@
                             <field name="category"/>
                             <field name="default_user_id" options="{'no_create': True}" domain="[('share', '=', False)]"
                                    widget="many2one_avatar_user"/>
+                            <field name="default_role_id" options="{'no_quick_create': True}" invisible="default_user_id"/>
                             <field name="res_model" invisible="context.get('default_res_model')"
                                 placeholder="Available everywhere"/>
                             <field name="summary" placeholder="e.g. &quot;Discuss proposal&quot;"/>
@@ -71,6 +72,8 @@
                 <field name="icon" groups="base.group_no_one"/>
                 <field name="suggested_next_type_id" optional="hide"
                     string="Suggested Next"/>
+                <field name="default_user_id"/>
+                <field name="default_role_id" optional="hide"/>
             </list>
         </field>
     </record>
@@ -149,6 +152,7 @@
                             <field name="date_deadline"/>
                         </group>
                         <field name="user_id" widget="many2one_avatar_user" domain="[('share', '=', False)]" options="{'no_create': True}"/>
+                        <field name="role_id" placeholder="Unassigned" options="{'no_quick_create': True}" invisible="user_id"/>
                     </group>
                     <field name="note" class="oe-bordered-editor embedded-editor-height-4" placeholder="Log a note..." widget="html_mail"/>
                     <footer>
@@ -224,6 +228,12 @@
                 <field name="user_id"/>
                 <field name="activity_type_id"/>
                 <filter name="filter_activities_my" string="My Activities" domain="[('user_id', '=', uid)]"/>
+                <filter name="filter_role_my" string="To Assign" 
+                        domain="[
+                            ('user_id', '=', False),
+                            ('role_id.user_ids', '=', uid)
+                        ]"/>
+                <filter name="filter_requests_my" string="My Requests" domain="[('create_uid', '=', uid)]"/>
                 <filter name="filter_user_id_no_user" string="Unassigned Activities" domain="[('user_id', '=', False)]"/>
                 <separator/>
                 <separator invisible="1"/>
@@ -271,10 +281,13 @@
                     <button name="action_reschedule_nextweek" type="object" string="Next Week" icon="fa-calendar-o"/>
                 </header>
                 <field name="summary" string="Summary"/>
-                <field name="res_name" string="Linked to"/>
+                <field name="res_name" string="Document"/>
                 <field name="activity_type_id" optional="hide"/>
-                <field name="user_id" widget="many2one_avatar_user" optional="hide" options="{'no_create': True}"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show" options="{'no_create': True}"/>
+                <field name="role_id" optional="show" options="{'no_quick_create': True}"/>
                 <field name="date_deadline" widget="relative_date"/>
+                <field name="create_uid" widget="many2one_avatar_user" string="Requested By" optional="hide" options="{'no_create': True}"/>
+                <field name="create_date" string="Requested On" optional="hide" />
                 <field name="date_done" string="Done Date" optional="hide"/>
                 <field name="feedback" optional="hide"/>
                 <widget name="mail_activity_list_reschedule_dropdown"/>
@@ -477,6 +490,24 @@
         <field name="view_mode">graph</field>
         <field name="act_window_id" ref="mail.mail_activity_action_my"/>
         <field name="view_id" ref="mail.mail_activity_view_graph"/>
+    </record>
+
+    <record id="mail_activity_action_to_assign" model="ir.actions.act_window">
+        <field name="name">Activities to Assign</field>
+        <field name="res_model">mail.activity</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="mail.mail_activity_view_search"/>
+        <field name="context">{
+            'force_search_count': 1,
+            'search_default_filter_role_my': 1,
+        }</field>
+    </record>
+
+    <record id="mail_activity_action_to_assign_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="mail.mail_activity_view_tree_open_target"/>
+        <field name="act_window_id" ref="mail_activity_action_to_assign"/>
     </record>
 
 </odoo>

@@ -60,13 +60,14 @@ export class Activity extends Record {
     /** @type {string} */
     summary;
     user_id = fields.One("res.users");
+    role_id = fields.One("res.role");
     /** @type {string} */
     write_date;
     /** @type {[number, string]} */
     write_uid;
 
     serialize() {
-        return JSON.parse(JSON.stringify(this.toData(["user_id"])));
+        return JSON.parse(JSON.stringify(this.toData(["user_id", "roled_id"])));
     }
 }
 
