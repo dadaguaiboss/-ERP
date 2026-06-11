@@ -177,7 +177,7 @@ class StockTraceabilityReport(models.TransientModel):
         source_name, destination_name = self._get_location_names(move_line)
         return {
             'id': autoIncrement(),
-            'model': 'stock.move.line',
+            'model_name': 'stock.move.line',
             'record_id': move_line.id,
             'line_type': line_type,
             'lot_name': move_line.lot_id.name,
@@ -208,7 +208,7 @@ class StockTraceabilityReport(models.TransientModel):
         return False, False
 
     @api.model
-    def _lines(self, move_lines=None, line_type=False, level=0, **kw):
+    def _lines(self, move_lines=None, line_type=False, level=0):
         final_vals = []
         lines = move_lines or []
         for line in sorted(lines, key=lambda l: l.move_id.date):
@@ -261,3 +261,18 @@ class StockTraceabilityReport(models.TransientModel):
         if not res:
             return self.create({}).with_context(given_context).get_lines()
         return res.with_context(given_context).get_lines()
+
+    @api.model
+    def get_expanded_lines(self, given_context=None):
+        res = self.get_main_lines(given_context)
+        lines_todo = res[:]
+        while lines_todo:
+            line = lines_todo.pop(0)
+            sub_lines = self.get_lines(**line)
+            line['lines'] = sub_lines
+            for sub_line in sub_lines:
+                sub_line['lines'] = []
+                sub_line['level'] += 30
+                if sub_line.get('unfoldable'):
+                    lines_todo.append(sub_line)
+        return res

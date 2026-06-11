@@ -5,9 +5,8 @@
         <div class="o_action">
             <Layout display="this.display">
                 <t t-set-slot="control-panel-buttons">
-                    <div class="o_cp_buttons" role="toolbar" aria-label="Control panel buttons" t-custom-ref="buttons">
-                        <button type="button" class="btn btn-primary" t-on-click="() => this.onClickPrint()">Print</button>
-                    </div>
+                    <button type="button" class="btn btn-primary" t-on-click="() => this.onClickExpand()">Expand</button>
+                    <button type="button" class="btn btn-primary" t-on-click="() => this.onClickPrint()">Print</button>
                 </t>
 
                 <div class="container-fluid o_stock_reports_page o_stock_reports_no_print">
@@ -43,7 +42,7 @@
             <t t-set="column" t-value="0" />
             <t t-if="!line.isFolded and line.line_type=='parent' and line.lines.length" t-call="stock.ReportMRPLines"
                 lines="line.lines"/>
-            <tr t-att-class="line.model === 'stock.move.line' ? 'o_stock_reports_level0' : 'o_stock_reports_default_style'">
+            <tr t-att-class="line.model_name === 'stock.move.line' ? 'o_stock_reports_level0' : 'o_stock_reports_default_style'">
                 <t t-foreach="line.columns" t-as="col" t-key="col_index">
                     <td t-att-class="line.unfoldable ? 'o_stock_reports_unfoldable' : ''">
                         <t t-if="col_first">

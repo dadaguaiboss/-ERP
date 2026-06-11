@@ -7,18 +7,18 @@ import { useSetupAction } from "@web/search/action_hook";
 import { Layout } from "@web/search/layout";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 
-function processLine(line) {
-    return { ...line, lines: [], isFolded: true };
+function processLine(line, lines=[], keepFolded=true) {
+    return { ...line, lines: lines, isFolded: keepFolded };
 }
 
 function extractPrintData(lines) {
     const data = [];
     for (const line of lines) {
-        const { id, record_id, model, line_type, unfoldable, level } = line;
+        const { id, record_id, model_name, line_type, unfoldable, level } = line;
         data.push({
             id: id,
             record_id: record_id,
-            model_name: model,
+            model_name: model_name,
             line_type: line_type,
             unfoldable: unfoldable,
             level: level || 1,
@@ -50,14 +50,13 @@ export class TraceabilityReport extends Component {
             lines: this.props.state?.lines || [],
         });
 
-        const { active_id, active_model, auto_unfold, context, lot_name, ttype, url, lang } =
+        const { active_id, active_model, context, lot_name, ttype, url, lang } =
             this.props.action.context;
         this.controllerUrl = url;
 
         this.context = context || {};
         Object.assign(this.context, {
             active_id: active_id || this.props.action.params.active_id,
-            auto_unfold: auto_unfold || false,
             model: active_model || this.props.action.context.params?.active_model || false,
             lot_name: lot_name || false,
             ttype: ttype || false,
@@ -79,7 +78,9 @@ export class TraceabilityReport extends Component {
             const mainLines = await this.orm.call("stock.traceability.report", "get_main_lines", [
                 this.context,
             ]);
-            this.state.lines = mainLines.map(processLine);
+            this.state.lines = mainLines.map(
+                (line) => { return processLine(line); }
+            );
         }
     }
 
@@ -113,6 +114,27 @@ export class TraceabilityReport extends Component {
         });
     }
 
+    // async onClickDirtyExpand() {
+    //     const unfoldedLines = [...this.state.lines]
+    //     while (unfoldedLines.length) {
+    //         const line = unfoldedLines.pop(0);
+    //         if (line.isFolded){
+    //             await this.toggleLine(line, line.line_type);
+    //         }
+    //         if (line.lines.length) {
+    //             unfoldedLines.push(...line.lines);
+    //         }
+    //     }
+    // }
+
+    async onClickExpand() {
+        this.state.lines = (
+            await this.orm.call("stock.traceability.report", "get_expanded_lines", [this.context])
+        ).map(
+            (line) => { return processLine(line, line.lines, false); }
+        );
+    }
+
     onClickPrint() {
         const data = JSON.stringify(extractPrintData(this.state.lines));
         const url = this.controllerUrl
@@ -132,10 +154,12 @@ export class TraceabilityReport extends Component {
             line.lines = (
                 await this.orm.call("stock.traceability.report", "get_lines", [line_type], {
                     record_id: line.record_id,
-                    model_name: line.model,
+                    model_name: line.model_name,
                     level: line.level + 30 || 1,
                 })
-            ).map(processLine);
+            ).map(
+                (line) => { return processLine(line); }
+            );
         }
     }
 }
