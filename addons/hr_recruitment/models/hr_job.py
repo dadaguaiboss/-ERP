@@ -35,16 +35,14 @@ class HrJob(models.Model):
             self.env.ref("hr_recruitment.group_hr_recruitment_manager").id,
             self.env.ref("hr_recruitment.group_hr_recruitment_user").id,
         ]
-        return [
-            ("user_id", "!=", False),
-            ("user_id.share", "=", False),
-            ("user_id.group_ids", "in", recruiter_groups)
-        ]
+        # string domain evaluated client-side: '=?' makes the company filter
+        # a no-op when the company is unset
+        return f"[('user_id', '!=', False), ('user_id.share', '=', False), ('user_id.group_ids', 'in', {recruiter_groups}), ('company_id', '=?', company_id)]"
 
     expected_employees = fields.Integer(groups="hr_recruitment.group_hr_recruitment_interviewer,hr.group_hr_user")
     no_of_employee = fields.Integer(groups="hr_recruitment.group_hr_recruitment_interviewer,hr.group_hr_user")
     requirements = fields.Text(groups="hr_recruitment.group_hr_recruitment_interviewer,hr.group_hr_user")
-    recruiter_id = fields.Many2one(domain=_recruiter_domain, check_company=True, groups="hr_recruitment.group_hr_recruitment_interviewer,hr.group_hr_user")
+    recruiter_id = fields.Many2one(domain=_recruiter_domain, groups="hr_recruitment.group_hr_recruitment_interviewer,hr.group_hr_user")
     address_id = fields.Many2one(
         'res.partner', "Job Location", default=_default_address_id,
         domain=lambda self: self._address_id_domain(), tracking=True,

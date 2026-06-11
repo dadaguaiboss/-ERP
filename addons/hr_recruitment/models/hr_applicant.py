@@ -42,11 +42,9 @@ class HrApplicant(models.Model):
             self.env.ref("hr_recruitment.group_hr_recruitment_manager").id,
             self.env.ref("hr_recruitment.group_hr_recruitment_user").id,
         ]
-        return (
-            Domain("user_id", "!=", False)
-            & Domain("user_id.share", "=", False)
-            & Domain("user_id.group_ids", "in", recruiter_groups)
-        )
+        # string domain evaluated client-side: '=?' makes the company filter
+        # a no-op when the company is unset
+        return f"[('user_id', '!=', False), ('user_id.share', '=', False), ('user_id.group_ids', 'in', {recruiter_groups}), ('company_id', '=?', company_id)]"
 
     sequence = fields.Integer(string='Sequence', index=True, default=10)
     active = fields.Boolean("Active", default=True, help="If the active field is set to false, it will allow you to hide the case without removing it.", index=True)
@@ -95,7 +93,7 @@ class HrApplicant(models.Model):
     categ_ids = fields.Many2many('hr.applicant.category', string="Tags")
     currency_id = fields.Many2one('res.currency', string='Currency', related='company_id.currency_id')
     company_id = fields.Many2one('res.company', "Company", compute='_compute_company', store=True, readonly=False, tracking=True)
-    recruiter_id = fields.Many2one('hr.employee', "Recruiter", compute='_compute_recruiter', domain=_recruiter_domain, check_company=True,
+    recruiter_id = fields.Many2one('hr.employee', "Recruiter", compute='_compute_recruiter', domain=_recruiter_domain,
         tracking=True, store=True, readonly=False)
     date_closed = fields.Datetime("Hire Date", compute='_compute_date_closed', store=True, readonly=False, tracking=True, copy=False)
     date_open = fields.Datetime("Assigned", readonly=True)
