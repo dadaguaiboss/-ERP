@@ -14,6 +14,7 @@ registerThreadAction("livechat-info", {
         store.self_user?.share === false &&
         !owner.isDiscussSidebarChannelActions,
     icon: "fa fa-fw fa-info",
+    disableDropdownIcon: true,
     name: _t("Information"),
     actionPanelOpen: ({ store }) => {
         store.discuss.isLivechatInfoPanelOpenByDefault = true;

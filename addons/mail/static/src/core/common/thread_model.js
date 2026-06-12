@@ -219,6 +219,8 @@ export class Thread extends Record {
      */
     scrollTop = "bottom";
     transientMessages = fields.Many("mail.message");
+    /** @type {Boolean|undefined} */
+    translateNewMessages = fields.Attr(undefined, { localStorage: true });
     /* The additional recipients are the recipients that are manually added
      * by the user by using the "To" field of the Chatter. */
     additionalRecipients = fields.Attr([]);
@@ -855,6 +857,10 @@ export class Thread extends Record {
 
     get shouldMarkAsReadOnFocus() {
         return this.scrollTop === "bottom" && !this.scrollUnread && !this.channel?.markedAsUnread;
+    }
+
+    get shouldTranslateNewMessages() {
+        return this.translateNewMessages;
     }
 
     /**

@@ -89,4 +89,13 @@ patch(Thread.prototype, {
         }
         this._prevComposerDisabled = this.composerDisabled;
     },
+    get shouldTranslateNewMessages() {
+        if (
+            this.channel?.channel_type === "livechat" &&
+            this.channel.self_member_id?.livechat_member_type === "visitor"
+        ) {
+            return this.translateNewMessages === undefined ? true : this.translateNewMessages;
+        }
+        return super.shouldTranslateNewMessages;
+    },
 });
