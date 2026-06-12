@@ -1100,14 +1100,26 @@ export class SearchModel extends EventBus {
         this._notify();
     }
 
-    async spawnCustomFilterDialog() {
-        const domain = getDefaultDomain(this.searchViewFields);
+    /**
+     * Opens the filter domain editor in a Dialog popover
+     * @param {boolean} [create=true] If creating a new filter.
+     * @param {string} [domain=false] domain to edit (false to use default domain).
+     * @param {number} [groupId=false] facet groupId.
+     * */
+    spawnCustomFilterDialog(create = true, domain = false, groupId = false) {
+        if (create && !domain) {
+            domain = getDefaultDomain(this.searchViewFields);
+        }
         this.dialog.add(DomainSelectorDialog, {
             resModel: this.resModel,
-            defaultConnector: "|",
+            ...(create && { defaultConnector: "|" }),
             domain,
             context: this.globalContext,
-            onConfirm: (domain) => this.splitAndAddDomain(domain),
+            onConfirm: (nextDomain) => {
+                if (nextDomain !== domain || create) {
+                    this.splitAndAddDomain(nextDomain, groupId);
+                }
+            },
             disableConfirmButton: (domain) => domain === `[]`,
             title: _t("Custom Filter"),
             confirmButtonText: _t("Search"),
