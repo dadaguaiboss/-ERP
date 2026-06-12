@@ -7,6 +7,7 @@ from datetime import date
 
 from odoo import api, fields, models, tools
 from odoo.exceptions import UserError, ValidationError
+from odoo.fields import Domain
 from odoo.tools import SQL, frozendict, parse_date
 
 _logger = logging.getLogger(__name__)
@@ -114,56 +115,70 @@ class ResCurrency(models.CachedModel):
         if self.env['res.company'].search_count([('currency_id', 'in', currencies.ids)], limit=1):
             raise UserError(self.env._("This currency is set on a company and therefore cannot be deactivated."))
 
-    def _get_rates_query(self, company, date, currency_ids=None):
-        """ Get the query to fetch all current rate/date by currency for a specific company/date. """
+    @api.model
+    def _current_rate_sql(self, table: models.TableSQL, currency_field: str) -> SQL:
+        company = self.env.company
+        today = fields.Date.context_today(self)
 
-        # _unique_name_per_day and _reversed_unique_name_per_day ensure that this query is optimal.
-        Currency = self.env['res.currency'].sudo()
-        Rate = self.env['res.currency.rate'].sudo()
+        all_rates = self._get_rates(company, today)
+        company_currency_id = company.currency_id.id
+        company_rate = all_rates.get(company_currency_id, (1.0, False))[0]
 
-        currency_query = Currency._search(
-            [] if currency_ids is None else [('id', 'in', currency_ids)],
-            active_test=False,
-        )
-        currency_id_field = currency_query.table.id
-
-        rate_query = Rate._search(
-            [('name', '<', date), ('company_id', 'in', (False, company.root_id.id))],
-            order='company_id.id, name DESC', limit=1)
-        rate_table = rate_query.table
-        rate_query.add_where(
-            SQL("%s = %s", rate_table.currency_id, currency_id_field))
-        rate_query = rate_query.subselect(rate_table.rate, rate_table.name)
-        currency_query.add_join('LEFT JOIN LATERAL', 'before_rate', rate_query, SQL('TRUE'))
-        rate_query_fallback = Rate._search(
-            [('company_id', 'in', (False, company.root_id.id))],
-            order='company_id.id, name ASC', limit=1)
-        rate_table_fallback = rate_query_fallback.table
-        rate_query_fallback.add_where(
-            SQL("%s = %s", rate_table_fallback.currency_id, currency_id_field))
-        rate_query_fallback = rate_query_fallback.subselect(rate_table_fallback.rate, rate_table_fallback.name)
-        currency_query.add_join('LEFT JOIN LATERAL', 'after_rate', rate_query_fallback, SQL('TRUE'))
-
-        return currency_query.select(
-            SQL.identifier('res_currency', 'id'),
-            SQL('COALESCE("before_rate"."rate", "after_rate"."rate", 1.0) AS "rate"'),
-            SQL('COALESCE("before_rate"."name", "after_rate"."name") AS "name"'),
-        )
+        rates_query = self._get_rates_query(company, today)
+        alias = table._query.make_alias(table._alias, currency_field + "__rate")
+        table._query.add_join('LEFT JOIN', alias, rates_query, SQL("%s = %s.id", table[currency_field], SQL.identifier(alias)))
+        return SQL("COALESCE(%s / %s, 1.0)", SQL.identifier(alias, "rate"), company_rate)
 
     @api.model
-    def _get_rates(self, company, date) -> dict[int, tuple[float, (date | None)]]:
+    def _get_rates_query(self, company, date: date) -> SQL:
+        """ Get the query to fetch all current rate/date by currency for a specific company/date. """
+        company = company.root_id
+        Rate = self.sudo().env['res.currency.rate']
+        # main query
+        query = Rate._search(
+            Domain('company_id', 'in', [False, company.id]) & Domain('name', '<', date),
+            order='currency_id.id, company_id.id, name DESC')
+        # fallback query
+        fallback_query = Rate._search(
+            Domain('company_id', 'in', [False, company.id]) & Domain.custom(to_sql=lambda table: SQL(
+                "%s NOT IN %s", table.currency_id, query.subselect(query.table.currency_id))),
+            order='currency_id.id, company_id.id, name ASC')
+        # select (main alias is the same in both queries)
+        table = query.table
+        select_sql = SQL(
+            'DISTINCT ON (%s) %s as "id", %s, %s',
+            table.currency_id,
+            table.currency_id,
+            table.rate,
+            table.name,
+        )
+        return SQL("""(
+        SELECT * FROM (
+            %s
+        ) UNION ALL SELECT * FROM (
+            %s
+        ))""", query.select(select_sql), fallback_query.select(select_sql))
+
+    @api.model
+    def _get_rates(self, company, date: date) -> dict[int, tuple[float, (date | None)]]:
         """ Return a mapping between currency_id and their rate with the date of this rate."""
         company = company.root_id
         currency_rates = self.env.cr.cache.setdefault('res.currency.rate.values', {})
         key = (company.id, date)
         if rates := currency_rates.get(key):
             return rates
-        query = self._get_rates_query(company, date)
-        rates = frozendict({
-            currency_id: (rate, rate_date)
-            for currency_id, rate, rate_date in self.env.execute_query(query)
-        })
-        currency_rates[key] = rates
+        query = models.Query(self)
+        query.add_join('LEFT JOIN', 'rates', self._get_rates_query(company, date), SQL("%s = rates.id", query.table.id))
+        rates = {
+            currency_id: (rate or 1.0, rate_date)
+            for currency_id, rate, rate_date in self.env.execute_query(query.select(
+                query.table.id,
+                "rates.rate",
+                "rates.name",
+            ))
+        }
+        # store and return
+        currency_rates[key] = frozendict(rates)
         return rates
 
     @api.depends_context('company')
@@ -178,7 +193,7 @@ class ResCurrency(models.CachedModel):
         company = self.env['res.company'].browse(self.env.context.get('company_id')) or self.env.company
         to_currency = self.browse(self.env.context.get('to_currency')) or company.currency_id
         # the subquery selects the last rate before 'date' for the given currency/company
-        currency_rates = (self | to_currency)._get_rates(self.env.company, date)
+        currency_rates = self._get_rates(self.env.company, date)
         to_currency_rate, __ = currency_rates[to_currency.id]
         for currency in self:
             currency_rate, rate_date = currency_rates[currency.id]
@@ -289,11 +304,13 @@ class ResCurrency(models.CachedModel):
     @api.model
     @api.ormcache(cache='stable')
     def get_all_currencies(self):
+        """Info for all active currencies."""
         currencies = self.sudo().get_all()
-        return {
+        return frozendict({
             c.id: {'name': c.name, 'symbol': c.symbol, 'position': c.position, 'digits': [69, c.decimal_places]}
             for c in currencies
-        }
+            if c.active
+        })
 
     @api.model
     def _get_conversion_rate(self, from_currency, to_currency, company=None, date=None):
