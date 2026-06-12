@@ -80,8 +80,16 @@ export class TimeOffCalendarSidePanel extends CalendarSidePanel {
             );
         }
         const filterData = {};
+<<<<<<< 5da7065b46b8654aa7816c328f17a9b21e5cca82
         const [data] = await Promise.all(promises);
         if (!data) {
+||||||| ace475ac2b2dcc7bb2de85a4030005be621628ca
+        const [data,] = await Promise.all(promises);
+        if(!data){
+=======
+        const [data,] = await Promise.all(promises);
+        if(!Array.isArray(data)){
+>>>>>>> 6d1beabb42a54fbeb742efdf79af0359211020ef
             return;
         }
         data.forEach((leave) => {
