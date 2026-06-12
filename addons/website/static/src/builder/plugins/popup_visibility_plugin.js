@@ -1,6 +1,7 @@
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 import { patch } from "@web/core/utils/patch";
+import { debounce } from "@web/core/utils/timing";
 
 /**
  * @typedef { Object } PopupVisibilityShared
@@ -73,7 +74,7 @@ export class PopupVisibilityPlugin extends Plugin {
         // save (see save plugin) and Bootstrap moves it if it is not within the
         // document (see Bootstrap Modal's _showElement).
         if (targetEl.matches(".s_popup") && this.editable.contains(targetEl)) {
-            this.window.Modal.getOrCreateInstance(targetEl.querySelector(".modal")).show();
+            this.changeTargetVisibilityDebounced(targetEl, true);
         }
     }
 
@@ -81,8 +82,28 @@ export class PopupVisibilityPlugin extends Plugin {
         // Do not use Bootstrap to close the popup, as we are cleaning a
         // clone of it. Instead, hide it manually (see `cleanForSave`).
         if (targetEl.matches(".s_popup") && !isCleaning) {
-            this.window.Modal.getOrCreateInstance(targetEl.querySelector(".modal")).hide();
+            this.changeTargetVisibilityDebounced(targetEl, false);
         }
+    }
+
+    /**
+     * Debounces the show/hide calls for the popup element because Bootstrap
+     * ignores rapid show/hide calls. This can put the popup in an inconsistent
+     * state compared to the `data-invisible` attribute.
+     *
+     * @param {HTMLElement} targetEl the popup element to show or hide
+     * @param {boolean} show whether to show or hide the popup
+     */
+    changeTargetVisibilityDebounced(targetEl, show) {
+        const modalInstance = this.window.Modal.getOrCreateInstance(
+            targetEl.querySelector(".modal")
+        );
+        modalInstance.changeVisibilityDebounced ??= debounce(
+            (show) => modalInstance[show ? "show" : "hide"](),
+            350,
+            { leading: true, trailing: true }
+        );
+        modalInstance.changeVisibilityDebounced(show);
     }
 
     cleanForSave({ root: rootEl }) {
