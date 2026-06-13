@@ -68,3 +68,21 @@ PAYMENT_STATUS_MAPPING = {
         '9999',
     ),
 }
+
+# Mapping of Redsys response codes to human-readable error messages.
+# Only covers canceled and error states; successful codes (0000-0099, 400, 900) are excluded.
+# See https://pagosonline.redsys.es/desarrolladores-inicio/integrate-con-nosotros/parametros-de-entrada-y-salida/#tablepress-11_wrapper
+ERROR_MESSAGES = {
+    "Invalid card details.": [102, 115, 129, 191, 201, 9064, 9093, 9253],
+    "Insufficient funds or limit exceeded.": [110, 116, 121, 162, 193, 9261],
+    "Authentication failed.": [106, 112, 117, 123, 126, 184, 187, 195, 206, 9104, 9999],
+    "Operation not allowed for this card or payment method.": [104, 114, 130, 204, 950, 9078, 9218, 9256, 9257],
+    "Transaction declined by the bank.": [101, 107, 118, 125, 163, 171, 172, 173, 174, 180, 181, 182, 190, 202, 290, 9094],
+    "Technical error. Please try again later.": [904, 909, 912, 913, 940, 941, 944, 945, 965, 9997, 9998],
+}
+
+CODE_TO_MESSAGE = {
+    f'{code:04}': msg
+    for msg, codes in ERROR_MESSAGES.items()
+    for code in codes
+}
