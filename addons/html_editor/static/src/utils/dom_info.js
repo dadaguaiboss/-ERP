@@ -669,6 +669,19 @@ export function isTableCell(node) {
 }
 
 /**
+ * Return true if the given node can contain phrasing content.
+ */
+export function isPhrasingContainer(node) {
+    return (
+        node &&
+        (isParagraphRelatedElement(node) ||
+            isListItemElement(node) ||
+            node.nodeName === "PRE" ||
+            isTableCell(node))
+    );
+}
+
+/**
  * @param {Element} parentBlock
  * @param {Node[]} nodes
  * @returns {boolean}

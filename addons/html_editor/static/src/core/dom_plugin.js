@@ -26,6 +26,7 @@ import {
     isProtecting,
     isProtected,
     isUnprotecting,
+    isPhrasingContainer,
 } from "../utils/dom_info";
 import {
     childNodes,
@@ -549,7 +550,7 @@ export class DomPlugin extends Plugin {
                     isOnly &&
                     // I wanted to use !isUnremovable but that didn't work!
                     !isEditionBoundary(parent, this.editable) &&
-                    (isParagraphRelatedElement(currentNode) || isListItemElement(currentNode)) &&
+                    isPhrasingContainer(currentNode) &&
                     isEmptyBlock(parent)
                 ) {
                     // Will have to be removed later.
@@ -671,9 +672,7 @@ export class DomPlugin extends Plugin {
                         console.log(`=> ref = ${printNode(reference)}`);
                     } else if (
                         wasShrunkBlock ||
-                        (!index &&
-                            (isParagraphRelatedElement(node) || isListItemElement(node)) &&
-                            isEmptyBlock(reference))
+                        (!index && isPhrasingContainer(node) && isEmptyBlock(reference))
                     ) {
                         if (!reference.nextSibling) {
                             // Will have to be removed later.
