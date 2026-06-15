@@ -558,20 +558,20 @@ export class DomPlugin extends Plugin {
                     reference = next;
                 } else if (
                     isLast &&
+                    insertedContent.length &&
                     startRef?.childNodes?.length &&
-                    startRef.previousSibling &&
                     currentNode.nodeType !== Node.TEXT_NODE
                 ) {
                     // todo: use previousLeaf...
                     elementToRemove = isEmptyBlock(startRef) && startRef;
-                    reference = rightPos(lastLeaf(startRef.previousSibling))[0];
+                    reference = insertedContent.at(-1).nextSibling;
                     if (reference.nodeType !== Node.TEXT_NODE || reference.length) {
                         // Will have to be removed later.
                         reference.after(this.document.createTextNode(""));
                         reference = reference.nextSibling;
                     }
                     console.log(
-                        "last element to insert and ref has no children => move ref to previous leaf"
+                        "last element to insert, ref has children and node is not text => move ref to after last inserted"
                     );
                     console.log(`=> ref = ${printNode(reference)}`);
                 }
