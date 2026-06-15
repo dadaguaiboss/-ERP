@@ -549,12 +549,13 @@ export class DomPlugin extends Plugin {
                     isOnly &&
                     // I wanted to use !isUnremovable but that didn't work!
                     !isEditionBoundary(parent, this.editable) &&
-                    isBlock(currentNode) &&
+                    (isParagraphRelatedElement(currentNode) || isListItemElement(currentNode)) &&
                     isEmptyBlock(parent)
                 ) {
                     // Will have to be removed later.
                     parent.before(this.document.createTextNode(""));
                     const next = parent.previousSibling;
+                    // TODO: centralize the two places where we do that!
                     console.log(
                         `${actionIndex++}) inserting 1 before an empty block => remove the empty block (${printNode(
                             parent
@@ -671,8 +672,7 @@ export class DomPlugin extends Plugin {
                     } else if (
                         wasShrunkBlock ||
                         (!index &&
-                            isBlock(node) &&
-                            isParagraphRelatedElement(reference) &&
+                            (isParagraphRelatedElement(node) || isListItemElement(node)) &&
                             isEmptyBlock(reference))
                     ) {
                         if (!reference.nextSibling) {
