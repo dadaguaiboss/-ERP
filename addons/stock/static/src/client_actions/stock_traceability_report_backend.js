@@ -15,16 +15,30 @@ function extractPrintData(lines) {
     const data = [];
     for (const line of lines) {
         const { id, record_id, model_name, line_type, unfoldable, level } = line;
-        data.push({
-            id: id,
-            record_id: record_id,
-            model_name: model_name,
-            line_type: line_type,
-            unfoldable: unfoldable,
-            level: level || 1,
-        });
-        if (!line.isFolded) {
-            data.push(...extractPrintData(line.lines));
+        if (line_type === 'child') {
+            data.push({
+                id: id,
+                record_id: record_id,
+                model_name: model_name,
+                line_type: line_type,
+                unfoldable: unfoldable,
+                level: level || 1,
+            });
+            if (!line.isFolded) {
+                data.push(...extractPrintData(line.lines));
+            }
+        } else {
+            data.unshift({
+                id: id,
+                record_id: record_id,
+                model_name: model_name,
+                line_type: line_type,
+                unfoldable: unfoldable,
+                level: level || 1,
+            });
+            if (!line.isFolded) {
+                data.unshift(...extractPrintData(line.lines));
+            }
         }
     }
     return data;
