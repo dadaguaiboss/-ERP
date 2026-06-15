@@ -321,6 +321,14 @@ export class DomPlugin extends Plugin {
                 // root.
                 lastPosition = getDeepestEditablePosition(...lastPosition);
             }
+            const currentSelection = this.document.getSelection();
+            if (
+                currentSelection.anchorNode === lastPosition[0] &&
+                currentSelection.anchorOffset === lastPosition[1]
+            ) {
+                // Ensure selectionchange.
+                currentSelection.removeAllRanges();
+            }
             this.dependencies.selection.setSelection(
                 { anchorNode: lastPosition[0], anchorOffset: lastPosition[1] },
                 { normalize: false }
