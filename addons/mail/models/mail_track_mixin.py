@@ -197,8 +197,6 @@ class MailTrackMixin(models.AbstractModel):
         model_fields |= {
             fname for fname, f in self._fields.items()
             if f.type == "properties"
-            and f.definition_record in model_fields
-            and getattr(f, "tracking", None) is not False
         }
 
         return model_fields and set(self.fields_get(model_fields, attributes=()))
@@ -354,17 +352,14 @@ class MailTrackMixin(models.AbstractModel):
                 continue
 
             if col_name in self and self._fields[col_name].type == "properties":
-                definition_record_field = self._fields[col_name].definition_record
-                if self[definition_record_field] == initial_values[definition_record_field]:
-                    # track the change only if the parent changed
-                    continue
-
                 updated.add(col_name)
                 tracking_values.extend(
                     self._create_mail_tracking_values_property(property_, col_name, tracked_fields_get[col_name])
                     # Show the properties in the same order as in the definition
                     for property_ in initial_value[::-1]
-                    if property_['type'] not in ('separator', 'html', 'signature') and property_.get('value')
+                    if property_['type'] not in ('separator', 'html', 'signature') and
+                        property_.get('value') != self[col_name].get(property_.get('name')) and
+                        property_.get('tracking')
                 )
                 continue
 
@@ -615,8 +610,9 @@ class MailTrackMixin(models.AbstractModel):
             value = [t for t in initial_value.get('tags', []) if t[0] in value]
 
         tracking_values = self._create_mail_tracking_values(
-            value, False, col_name, col_info,
+            value, self[col_name].get(initial_value.get('name')), col_name, col_info,
         )
+
         field_info = {
             **(tracking_values.get('field_info') or {}),
             'desc': f"{col_info['string']}: {initial_value['string']}",
