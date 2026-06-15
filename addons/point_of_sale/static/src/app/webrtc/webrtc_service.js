@@ -54,8 +54,9 @@ export class WebRtcService {
 
     sendToGroup(group, messages) {
         const payload = { type: "batch", messages };
+        const groupSet = new Set(Array.isArray(group) ? group : [group]);
         this.connections.forEach((peer) => {
-            if (peer.group === group) {
+            if (groupSet.has(peer.group)) {
                 peer.send(payload);
             }
         });
@@ -68,14 +69,18 @@ export class WebRtcService {
 
     onPeerConnected(fn) {
         this._onConnectedCallback = fn;
+        this._pendingConnections?.forEach(([peerId, group]) => fn(peerId, group));
+        this._pendingConnections = null;
     }
 
     onSnapshot(fn) {
         this._onSnapshotCallback = fn;
+        this._pendingSnapshots?.forEach(([from, group, payload]) => fn(from, group, payload));
+        this._pendingSnapshots = null;
     }
 
     sendSnapshot(peerId, payload) {
-        this.connections.get(peerId)?.send({ type: "snapshot", payload });
+        this.connections.get(peerId)?.send({ type: "snapshot", group: this.group, payload });
     }
 
     async reAnnounce() {
@@ -96,21 +101,21 @@ export class WebRtcService {
 
         const batches = this._queue.reduce((acc, msg) => {
             const options = msg.options || {};
-            const group = options.group || "all";
-            acc[group] = acc[group] || [];
-            acc[group].push(msg);
+            const groups = options.groups || (options.group ? [options.group] : ["all"]);
+            const key = groups.join(",");
+            acc[key] = acc[key] || { groups, msgs: [] };
+            acc[key].msgs.push(msg);
             return acc;
         }, {});
 
         this._queue = [];
 
-        Object.entries(batches).forEach(([group, messages]) => {
-            const mergedMessages = this._mergeMessages(messages);
-
-            if (group === "all") {
+        Object.values(batches).forEach(({ groups, msgs }) => {
+            const mergedMessages = this._mergeMessages(msgs);
+            if (groups.length === 1 && groups[0] === "all") {
                 this.sendToAll(mergedMessages);
             } else {
-                this.sendToGroup(group, mergedMessages);
+                this.sendToGroup(groups, mergedMessages);
             }
         });
     }
@@ -250,7 +255,11 @@ export class WebRtcService {
         if (peer) {
             peer.wasConnected = true;
             peer.retryCount = 0;
-            this._onConnectedCallback?.(peerId);
+            if (this._onConnectedCallback) {
+                this._onConnectedCallback(peerId, peer.group);
+            } else {
+                (this._pendingConnections ??= []).push([peerId, peer.group]);
+            }
         }
     }
 
@@ -276,7 +285,11 @@ export class WebRtcService {
                 this._onBatch(from, payload.messages);
                 break;
             case "snapshot":
-                this._onSnapshotCallback?.(from, payload.payload);
+                if (this._onSnapshotCallback) {
+                    this._onSnapshotCallback(from, payload.group, payload.payload);
+                } else {
+                    (this._pendingSnapshots ??= []).push([from, payload.group, payload.payload]);
+                }
                 break;
             case "ping":
                 this._onPing(from);

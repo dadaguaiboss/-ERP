@@ -516,18 +516,13 @@ export class PosData {
                 .then(() => this._handlePeerSync(from, payload));
         });
 
-        this.webrtc.onSnapshot((from, payload) => {
+        this.webrtc.onSnapshot((from, group, payload) => {
             this._syncQueue = this._syncQueue
                 .catch(() => {})
-                .then(() => this._handleSnapshot(from, payload));
+                .then(() => this._handleSnapshot(from, group, payload));
         });
 
-        this.webrtc.onPeerConnected((peerId) => {
-            const payload = this._buildFullSyncPayload();
-            if (Object.keys(payload.records).length || Object.keys(payload.deleted).length) {
-                this.webrtc.sendSnapshot(peerId, payload);
-            }
-        });
+        this.webrtc.onPeerConnected((peerId, peerGroup) => this.onConnectedPeer(peerId, peerGroup));
 
         this.connectWebSocket("SERVER_SYNCHRONISATION", this._handleServerSync.bind(this));
 
@@ -538,6 +533,21 @@ export class PosData {
             } else {
                 this.staticModelListener(model);
             }
+        }
+    }
+
+    // ─── Peer connection handling ─────────────────────────────────────────────────
+
+    onConnectedPeer(peerId, peerGroup) {
+        if (peerGroup === "terminal") {
+            console.log("On Connected Peer Terminal");
+            const payload = this._buildFullSyncPayload();
+            if (Object.keys(payload.records).length || Object.keys(payload.deleted).length) {
+                this.webrtc.sendSnapshot(peerId, payload);
+            }
+        } else if (peerGroup === "customer_display") {
+            console.log("On Connected Peer Customer Display");
+            this.webrtc.sendSnapshot(peerId, { azerty: "azerty" });
         }
     }
 
@@ -652,27 +662,33 @@ export class PosData {
         }
     }
 
-    async _handleSnapshot(from, { records, deleted = {} }) {
-        const syncId = this.models.generateSyncId();
-        this.ignoredSyncs.add(syncId);
+    async _handleSnapshot(from, group, payload) {
+        if (group === "terminal") {
+            console.log("Handle snapshot from terminal", payload);
+            const { records, deleted = {} } = payload;
+            const syncId = this.models.generateSyncId();
+            this.ignoredSyncs.add(syncId);
 
-        try {
-            const deletionsByModel = {};
-            for (const [model, keys] of Object.entries(deleted)) {
-                deletionsByModel[model] = new Set(keys);
+            try {
+                const deletionsByModel = {};
+                for (const [model, keys] of Object.entries(deleted)) {
+                    deletionsByModel[model] = new Set(keys);
+                }
+
+                const resolved = this._resolveConflicts(records);
+                const preloadData = await this.preLoadData(resolved);
+                const missing = this.network.offline
+                    ? preloadData
+                    : await this.missingRecursive(preloadData);
+
+                this.models.connectNewData(missing, []);
+                this._applyDeletions(deletionsByModel);
+            } finally {
+                this.models.clearSyncId();
+                queueMicrotask(() => this.ignoredSyncs.delete(syncId));
             }
-
-            const resolved = this._resolveConflicts(records);
-            const preloadData = await this.preLoadData(resolved);
-            const missing = this.network.offline
-                ? preloadData
-                : await this.missingRecursive(preloadData);
-
-            this.models.connectNewData(missing, []);
-            this._applyDeletions(deletionsByModel);
-        } finally {
-            this.models.clearSyncId();
-            queueMicrotask(() => this.ignoredSyncs.delete(syncId));
+        } else if (group === "customer_display") {
+            console.log("Handle snapshot from customer display", payload);
         }
     }
 
