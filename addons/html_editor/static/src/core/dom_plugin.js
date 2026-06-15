@@ -510,6 +510,7 @@ export class DomPlugin extends Plugin {
         let reference;
         let didUnwrapPrevious = false;
         for (let index = 0; index < numberToInsert; index++) {
+            let elementToRemove;
             let actionIndex = 1;
             const currentNode = nodesToInsert.shift();
             console.log(
@@ -541,7 +542,6 @@ export class DomPlugin extends Plugin {
                     // I wanted to use !isUnremovable but that didn't work!
                     !isEditionBoundary(parent, this.editable) &&
                     isBlock(currentNode) &&
-                    isParagraphRelatedElement(parent) &&
                     isEmptyBlock(parent)
                 ) {
                     // Will have to be removed later.
@@ -563,6 +563,7 @@ export class DomPlugin extends Plugin {
                     currentNode.nodeType !== Node.TEXT_NODE
                 ) {
                     // todo: use previousLeaf...
+                    elementToRemove = isEmptyBlock(startRef) && startRef;
                     reference = rightPos(lastLeaf(startRef.previousSibling))[0];
                     if (reference.nodeType !== Node.TEXT_NODE || reference.length) {
                         // Will have to be removed later.
@@ -690,6 +691,9 @@ export class DomPlugin extends Plugin {
                         }
                         console.log(`=> ref = ${printNode(reference)}`);
                     }
+                    if (elementToRemove?.isConnected) {
+                        elementToRemove.remove();
+                    }
                     insertedContent.push(node);
                 }
                 didUnwrapPrevious = false;
@@ -789,10 +793,7 @@ export class DomPlugin extends Plugin {
             return false;
         }
         const referenceBlock = closestBlock(reference);
-        if (
-            (isParagraphRelatedElement(referenceBlock) && isEmptyBlock(referenceBlock)) ||
-            isEditionBoundary(referenceBlock, this.editable)
-        ) {
+        if (isEmptyBlock(referenceBlock) || isEditionBoundary(referenceBlock, this.editable)) {
             return false;
         }
         if (
