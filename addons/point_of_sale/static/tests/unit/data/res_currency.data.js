@@ -37,6 +37,16 @@ export class ResCurrency extends webModels.ResCurrency {
             decimal_places: 2,
             iso_numeric: 978,
         },
+        {
+            id: 141,
+            name: "CLP",
+            symbol: "$",
+            position: "before",
+            rounding: 1,
+            rate: 1,
+            decimal_places: 0,
+            iso_numeric: 152,
+        },
         ...webModels.ResCurrency._records.filter((record) => record.id !== 1),
     ];
 }
