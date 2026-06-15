@@ -13,6 +13,7 @@ import {
     onWillPatch,
     onWillUnmount,
     onWillUpdateProps,
+    props,
     proxy,
     signal,
     types,
@@ -28,36 +29,8 @@ import { useBus, useService } from "@web/core/utils/hooks";
 import { escape } from "@web/core/utils/strings";
 
 export const PRESENT_VIEWPORT_THRESHOLD = 1;
-/**
- * @typedef {Object} Props
- * @property {number} [jumpPresent=0]
- * @property {number} [jumpToNewMessage=0]
- * @property {"asc"|"desc"} [order="asc"]
- * @property {import("models").Thread} thread
- * @property {string} [searchTerm]
- * @property {import("@odoo/owl").Signal<HTMLElement>} [scrollRef]
- * @extends {Component<Props, Env>}
- */
 export class Thread extends Component {
     static components = { Message, NotificationMessage, Transition, DateSection };
-    static props = [
-        "autofocus?",
-        "showDates?",
-        "jumpPresent?",
-        "jumpToNewMessage?",
-        "thread",
-        "order?",
-        "scrollRef?",
-        "showEmptyMessage?",
-        "showJumpPresent?",
-    ];
-    static defaultProps = {
-        jumpPresent: 0,
-        order: "asc",
-        showDates: true,
-        showEmptyMessage: true,
-        showJumpPresent: true,
-    };
     static template = "mail.Thread";
 
     /** @type {Promise|undefined} */
@@ -79,6 +52,26 @@ export class Thread extends Component {
             untrack(() => this.scrollToHighlighted());
         });
         this.store = useService("mail.store");
+        this.props = props(
+            {
+                "autofocus?": types.or([types.number(), types.boolean()]),
+                "jumpPresent?": types.number(),
+                "jumpToNewMessage?": types.number(),
+                "order?": types.selection(["asc", "desc"]),
+                "scrollRef?": types.signal(types.instanceOf(HTMLElement)),
+                "showDates?": types.boolean(),
+                "showEmptyMessage?": types.boolean(),
+                "showJumpPresent?": types.boolean(),
+                thread: types.instanceOf(this.store["mail.thread"].Class),
+            },
+            {
+                jumpPresent: 0,
+                order: "asc",
+                showDates: true,
+                showEmptyMessage: true,
+                showJumpPresent: true,
+            }
+        );
         this.ui = useService("ui");
         this.state = proxy({
             isReplyingTo: false,

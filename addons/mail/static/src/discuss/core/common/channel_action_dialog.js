@@ -15,7 +15,7 @@ export class ChannelActionDialog extends Component {
         this.props = props({
             "contentClass?": types.string(),
             contentComponent: types.component(),
-            contentProps: types.object(),
+            contentProps: types.record(),
             title: types.string(),
         });
     }

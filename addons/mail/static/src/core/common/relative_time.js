@@ -12,7 +12,7 @@ export class RelativeTime extends Component {
     setup() {
         super.setup();
         this.props = props({
-            datetime: types.object(),
+            datetime: types.instanceOf(luxon.DateTime),
         });
         this.timeout = null;
         this.computeRelativeTime(this.props.datetime);

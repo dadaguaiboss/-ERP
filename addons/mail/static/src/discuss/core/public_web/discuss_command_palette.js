@@ -71,14 +71,14 @@ export class DiscussCommand extends Component {
             }),
             "channel?": types.instanceOf(this.store["discuss.channel"].Class),
             "counter?": types.number(),
-            executeCommand: types.function(),
+            executeCommand: types.function([]),
             name: types.string(),
             "persona?": types.or([
                 types.instanceOf(this.store["res.partner"].Class),
                 types.instanceOf(this.store["mail.guest"].Class),
             ]),
             searchValue: types.string(),
-            slots: types.object(),
+            slots: types.object(["name?"]),
         });
     }
 

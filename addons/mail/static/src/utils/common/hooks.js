@@ -6,6 +6,7 @@ import {
     props,
     proxy,
     types,
+    untrack,
     useEffect,
     xml,
 } from "@odoo/owl";
@@ -53,6 +54,28 @@ export function useLazyExternalListener(target, eventName, handler, eventParams)
             return;
         }
         t.removeEventListener(eventName, boundHandler, eventParams);
+    });
+}
+
+/**
+ * Run `callback` (untracked) whenever the reactive reads performed in
+ * `dependencies` change. The `dependencies` reads are tracked, but `callback`
+ * runs untracked so its own reactive reads/writes neither subscribe nor
+ * re-trigger the effect.
+ *
+ * @template {readonly any[]} [T=any[]]
+ * @param {() => T} dependencies
+ * @param {(...deps: T) => void} callback
+ * @param {boolean} [options.immediate] determine if the hook should skip the first run
+ */
+export function useOnChange(dependencies, callback, options = { immediate: true }) {
+    let firstRun = true;
+    useEffect(() => {
+        const dep = dependencies();
+        if (options.immediate || !firstRun) {
+            untrack(() => callback(...dep));
+        }
+        firstRun = false;
     });
 }
 
@@ -253,7 +276,7 @@ export class UseHoverOverlay extends Component {
                 _contains: types.array(
                     types.function([types.instanceOf(EventTarget)], types.boolean())
                 ),
-                addTarget: types.function([types.object()], types.function([])),
+                addTarget: types.function([types.object({ ref: types.any() })], types.function([])),
             }),
         });
         this.root = useRef("root");

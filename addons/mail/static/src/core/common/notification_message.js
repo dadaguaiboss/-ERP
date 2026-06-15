@@ -14,7 +14,7 @@ export class NotificationMessage extends Component {
         this.store = useService("mail.store");
         this.props = props({
             message: types.instanceOf(this.store["mail.message"].Class),
-            "messageRefs?": types.object(),
+            "messageRefs?": types.instanceOf(Map),
             thread: types.instanceOf(this.store["mail.thread"].Class),
         });
     }

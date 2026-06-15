@@ -14,14 +14,23 @@ export class NavigableList extends Component {
     static template = "mail.NavigableList";
     setup() {
         super.setup();
+        const optionType = types.object({
+            "buttonClass?": types.string(),
+            "classList?": types.string(),
+            "group?": types.any(),
+            "label?": types.string(),
+            "optionTemplate?": types.string(),
+            "title?": types.string(),
+            "unselectable?": types.boolean(),
+        });
         this.props = props(
             {
                 "anchorRef?": types.signal(types.instanceOf(HTMLElement)),
                 "class?": types.string(),
                 "closeOnSelect?": types.boolean(),
                 "isLoading?": types.boolean(),
-                onSelect: types.function([types.instanceOf(Event), types.object(), types.object()]),
-                options: types.array(types.object()),
+                onSelect: types.function([types.instanceOf(Event), optionType, types.record()]),
+                options: types.array(optionType),
                 "optionTemplate?": types.string(),
                 "position?": types.string(),
             },

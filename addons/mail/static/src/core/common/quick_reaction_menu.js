@@ -15,7 +15,11 @@ export class QuickReactionMenu extends Component {
         super.setup(...arguments);
         this.store = useService("mail.store");
         this.props = props({
-            action: types.object(),
+            action: types.object({
+                "icon?": types.string(),
+                "name?": types.string(),
+                onSelected: types.function([]),
+            }),
             "classNames?": types.record(types.boolean()),
             message: types.instanceOf(this.store["mail.message"].Class),
             "messageActive?": types.boolean(),

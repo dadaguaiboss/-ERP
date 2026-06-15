@@ -4,7 +4,7 @@ import { isToday } from "@mail/utils/common/dates";
 import { useHover } from "@mail/utils/common/hooks";
 import { MessageSeenIndicator } from "@mail/discuss/core/common/message_seen_indicator";
 
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 
 import { ActionSwiper } from "@web/core/action_swiper/action_swiper";
 import { useService } from "@web/core/utils/hooks";
@@ -13,28 +13,6 @@ const { DateTime } = luxon;
 
 export class NotificationItem extends Component {
     static components = { ActionSwiper, DiscussAvatar, MessageSeenIndicator };
-    static props = [
-        "counter?",
-        "datetime?",
-        "first?",
-        "hasMarkAsReadButton?",
-        "iconSrc?",
-        "important?",
-        "muted?",
-        "onClick",
-        "onSwipeLeft?",
-        "onSwipeRight?",
-        "slots?",
-        "isActive?",
-        "nameMaxLine?",
-        "persona?",
-        "textMaxLine?",
-        "thread?",
-    ];
-    static defaultProps = {
-        counter: 0,
-        muted: 0,
-    };
     static template = "mail.NotificationItem";
 
     setup() {
@@ -43,6 +21,40 @@ export class NotificationItem extends Component {
         this.DateTime = DateTime;
         this.ui = useService("ui");
         this.store = useService("mail.store");
+        this.props = props(
+            {
+                "counter?": types.number(),
+                "datetime?": types.instanceOf(DateTime),
+                "first?": types.boolean(),
+                "hasMarkAsReadButton?": types.boolean(),
+                "iconSrc?": types.string(),
+                "important?": types.or([types.boolean(), types.number()]),
+                "isActive?": types.boolean(),
+                "muted?": types.number(),
+                "nameMaxLine?": types.number(),
+                onClick: types.function([types.boolean()]),
+                "onSwipeLeft?": types.object({
+                    "action?": types.function([]),
+                    "bgColor?": types.string(),
+                    "icon?": types.string(),
+                    "slot?": types.any(),
+                }),
+                "onSwipeRight?": types.object({
+                    "action?": types.function([]),
+                    "bgColor?": types.string(),
+                    "icon?": types.string(),
+                    "slot?": types.any(),
+                }),
+                "persona?": types.or([
+                    types.instanceOf(this.store["res.partner"].Class),
+                    types.instanceOf(this.store["mail.guest"].Class),
+                ]),
+                "slots?": types.object(["icon?", "name?", "sideContent?", "body-icon?", "body?"]),
+                "textMaxLine?": types.number(),
+                "thread?": types.instanceOf(this.store["mail.thread"].Class),
+            },
+            { counter: 0, muted: 0 }
+        );
         this.markAsReadRef = useRef("markAsRead");
         this.rootHover = useHover("root");
         useSubEnv({ inNotificationItem: true });
@@ -65,5 +77,4 @@ export class NotificationItem extends Component {
     get message() {
         return this.props.thread?.newestPersistentOfAllMessage;
     }
-
 }

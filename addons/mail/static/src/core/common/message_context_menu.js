@@ -4,6 +4,7 @@ import { useMessageActions } from "./message_actions";
 import { Component, computed, props, types } from "@odoo/owl";
 
 import { Dropdown } from "@web/core/dropdown/dropdown";
+import { DropdownState } from "@web/core/dropdown/dropdown_hooks";
 import { useService } from "@web/core/utils/hooks";
 
 export class MessageContextMenu extends Component {
@@ -15,7 +16,7 @@ export class MessageContextMenu extends Component {
         this.store = useService("mail.store");
         this.props = props({
             anchorRef: types.signal(types.instanceOf(HTMLElement)),
-            dropdownState: types.object(),
+            dropdownState: types.instanceOf(DropdownState),
             message: types.instanceOf(this.store["mail.message"].Class),
             "thread?": types.instanceOf(this.store["mail.thread"].Class),
         });

@@ -1,25 +1,25 @@
 import { usePopover } from "@web/core/popover/popover_hook";
 import { AvatarCard } from "@mail/core/web/avatar_card/avatar_card";
 
-import { Component } from "@odoo/owl";
+import { Component, props, types } from "@odoo/owl";
 
 export class Avatar extends Component {
     static template = "mail.Avatar";
-    static props = {
-        resModel: { type: String },
-        resId: { type: Number },
-        uniqueId: { type: Number, optional: true },
-        canOpenPopover: { type: Boolean, optional: true },
-        cssClass: { type: [String, Object], optional: true },
-        displayName: { type: String, optional: true },
-        noSpacing: { type: Boolean, optional: true },
-        btnClasses: { type: Boolean, optional: true },
-    };
-    static defaultProps = {
-        canOpenPopover: true,
-    };
 
     setup() {
+        this.props = props(
+            {
+                "btnClasses?": types.boolean(),
+                "canOpenPopover?": types.boolean(),
+                "cssClass?": types.or([types.string(), types.record(types.boolean())]),
+                "displayName?": types.string(),
+                "noSpacing?": types.boolean(),
+                resId: types.number(),
+                resModel: types.string(),
+                "uniqueId?": types.number(),
+            },
+            { canOpenPopover: true }
+        );
         this.avatarCard = usePopover(AvatarCard);
     }
 
