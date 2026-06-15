@@ -603,8 +603,16 @@ class CalendarRecurrence(models.Model):
                 rrule_params['count'] = min(limit_years, MAX_RECURRENT_EVENT)
             elif freq == 'monthly':
                 rrule_params['count'] = min(limit_years * 12, MAX_RECURRENT_EVENT)
-            else:
-                rrule_params['count'] = MAX_RECURRENT_EVENT
+            elif freq == 'weekly':
+                # A weekly recurrence yields one occurrence per selected weekday,
+                # every `interval` weeks. Keep the horizon bounded by `limit_years`
+                # (like yearly/monthly) instead of always generating the hard cap.
+                weekdays = max(len(self._get_week_days()), 1)
+                rrule_params['count'] = min(limit_years * 53 * weekdays // max(self.interval, 1),
+                                            MAX_RECURRENT_EVENT)
+            else:  # daily
+                rrule_params['count'] = min(limit_years * 366 // max(self.interval, 1),
+                                            MAX_RECURRENT_EVENT)
         elif self.end_type == 'end_date':  # e.g. stop after 12/10/2020
             rrule_params['until'] = datetime.combine(self.until, time.max)
         return rrule.rrule(

@@ -1,5 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+from odoo.addons.calendar.models.calendar_recurrence import MAX_RECURRENT_EVENT
 from odoo.tests import common
 
 
@@ -94,3 +95,36 @@ class TestRecurrentEvent(common.TransactionCase):
                     expected_count,
                     f'Recurrent {rrule_type} meetings should be created and not exceed {expected_count}!',
                 )
+
+        # Weekly 'forever' must honor the limit too (instead of always hitting the
+        # 720 hard cap), and the number of occurrences must scale with the number
+        # of selected weekdays and inversely with the interval.
+        # (start 2026-04-01 is a Wednesday.)
+        self.env['ir.config_parameter'].sudo().set_param('calendar.max_recurrence_years', 2)
+
+        def weekly_count(name, **extra):
+            event = self.CalendarEvent.create(dict(values, name=name, rrule_type='weekly', **extra))
+            return len(event.recurrence_id.calendar_event_ids)
+
+        one_day = weekly_count('Weekly One Day', wed=True)
+        three_days = weekly_count('Weekly Three Days', mon=True, wed=True, fri=True)
+        biweekly = weekly_count('Weekly Interval Two', wed=True, interval=2)
+
+        # Limit is applied: a 2-year horizon stays far below the 720 hard cap.
+        self.assertEqual(one_day, 106, "weekly forever should respect max_recurrence_years (2y * ~53 weeks)")
+        # One occurrence per selected weekday, every `interval` weeks.
+        self.assertAlmostEqual(three_days, 3 * one_day, delta=2,
+                               msg="weekly count must scale with the number of selected weekdays")
+        self.assertAlmostEqual(biweekly, one_day // 2, delta=2,
+                               msg="weekly count must scale inversely with the interval")
+
+        # Other side of the `min`: a horizon that would generate well over the hard cap
+        # (5y * ~53 weeks * 7 weekdays ~= 1855) must clamp to MAX_RECURRENT_EVENT.
+        # The materialized count lands a few below the cap because occurrences in the
+        # first period that precede the event start are dropped.
+        self.env['ir.config_parameter'].sudo().set_param('calendar.max_recurrence_years', 5)
+        capped = weekly_count('Weekly Capped', mon=True, tue=True, wed=True,
+                              thu=True, fri=True, sat=True, sun=True)
+        self.assertAlmostEqual(capped, MAX_RECURRENT_EVENT, delta=7,
+                               msg="weekly forever must clamp to MAX_RECURRENT_EVENT when "
+                                   "the year-scaled count would exceed the hard cap")
