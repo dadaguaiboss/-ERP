@@ -165,6 +165,12 @@ class GoogleCalendarSync(models.AbstractModel):
         :param default_reminders:
         :return: synchronized odoo recurrences
         """
+        # Attendee invitations for events coming from Google are handled by
+        # Google itself. Suppress Odoo-side invitations for the whole sync so
+        # that recreating/rewriting occurrences (e.g. a recurrence edited as
+        # "this and following events") does not re-send one invitation per
+        # occurrence to every attendee.
+        self = self.with_context(skip_attendee_notification=True)
         write_dates = dict(write_dates or {})
         existing = google_events.exists(self.env)
         new = google_events - existing - google_events.cancelled()
