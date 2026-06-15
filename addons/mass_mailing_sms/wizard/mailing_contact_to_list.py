@@ -8,5 +8,5 @@ class MailingContactToList(models.TransientModel):
 
     def _get_no_contact_details_message(self, count):
         if count > 1:
-            return self.env._("%(count)s ignored (no email/phone).", count=count)
-        return self.env._("1 ignored (no email/phone).")
+            return self.env._("%(count)s ignored (no email/phone)", count=count)
+        return self.env._("1 ignored (no email/phone)")

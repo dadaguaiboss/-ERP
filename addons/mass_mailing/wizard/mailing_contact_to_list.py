@@ -41,46 +41,50 @@ class MailingContactToList(models.TransientModel):
         if nb_added:
             notification_type = 'success'
             message_parts.append(
-                self.env._("%(count)s added.", count=nb_added)
-                if len(contacts) > 1 else self.env._("1 added.")
+                self.env._("%(count)s added", count=nb_added)
+                if len(contacts) > 1 else self.env._("1 added")
             )
         else:
             notification_type = 'info'
-            message_parts.append(self.env._("0 added."))
+            message_parts.append(self.env._("0 added"))
         nb_to_add = len(contacts) - nb_no_details
         if nb_ignored := (nb_to_add - nb_added):
             if nb_ignored - nb_opt_out:
                 message_parts.append(
-                    self.env._("%(count)s already subscribed.", count=nb_ignored - nb_opt_out)
-                    if len(nb_to_add) > 1 else self.env._("1 already subscribed.")
+                    self.env._("%(count)s already subscribed", count=nb_ignored - nb_opt_out)
+                    if len(nb_to_add) > 1 else self.env._("1 already subscribed")
                 )
             if nb_opt_out:
                 message_parts.append(
                     self.env._("%(count)s opted out.", count=nb_opt_out)
-                    if len(nb_to_add) > 1 else self.env._("1 opted out.")
+                    if len(nb_to_add) > 1 else self.env._("1 opted out")
                 )
         if nb_no_details:
             message_parts.append(self._get_no_contact_details_message(nb_no_details))
-        message_parts.append('%s.')
-        action = self.env.ref('mass_mailing.action_view_mass_mailing_contacts')
+        action = {
+            'domain': [('id', 'in', contacts.ids)],
+            'name': self.env._("Added to Mailing Lists"),
+            'res_model': 'mailing.contact',
+            'type': "ir.actions.act_window",
+            'views': [[False, 'list'], [False, 'kanban'], [False, 'form']],
+        }
         return {
             'type': 'ir.actions.client',
-            'tag': 'display_notification',
+            'tag': 'res_partner_to_list_results',
             'params': {
-                'links': [{
-                    'label': self.env._('View results'),
-                    'url': f"/web#action={action.id}&domain=[('id', 'in', {contacts.ids})]",
-                }],
-                'message': " ".join(message_parts),
                 'next': {'type': 'ir.actions.act_window_close'},
-                'type': notification_type,
+                'notification': {
+                    'button': {'action': action, 'name': self.env._("View")},
+                    'message': '%(NOTIF_NEWLINE)s'.join(message_parts),
+                    'type': notification_type,
+                },
             },
         }
 
     def _get_no_contact_details_message(self, count):
         if count > 1:
-            return self.env._("%(count)s ignored (no email).", count=count)
-        return self.env._("1 ignored (no email).")
+            return self.env._("%(count)s ignored (no email)", count=count)
+        return self.env._("1 ignored (no email)")
 
     def _add_contacts_to_mailing_list(self):
         self.ensure_one()
