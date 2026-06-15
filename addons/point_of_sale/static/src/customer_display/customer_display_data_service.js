@@ -8,27 +8,13 @@ export const CustomerDisplayDataService = {
     },
     async setup(env, { webrtc }) {
         const data = proxy({});
+        const pairedDeviceUuid = localStorage.getItem("device_uuid");
 
-        webrtc.register("customerDisplay", (from, payload) => {
+        webrtc.register("customerDisplay", (from, payload, deviceUuid) => {
+            if (deviceUuid !== pairedDeviceUuid) {
+                return;
+            }
             Object.assign(data, payload);
-        });
-
-        webrtc.onPeerConnected((peerId, peerGroup) => {
-            if (peerGroup === "terminal") {
-                console.log(`On peer Connected Terminal`);
-                webrtc.sendSnapshot(peerId, { qwerty: "qwerty" });
-            } else if (peerGroup === "customer_display") {
-                console.log(`On peer Connected Customer Display`);
-                webrtc.sendSnapshot(peerId, { poiuy: "poiuy" });
-            }
-        });
-
-        webrtc.onSnapshot((from, group, payload) => {
-            if (group === "terminal") {
-                console.log(`On snapshot from terminal`, payload);
-            } else if (group === "customer_display") {
-                console.log(`On snapshot from customer display`, payload);
-            }
         });
 
         return data;

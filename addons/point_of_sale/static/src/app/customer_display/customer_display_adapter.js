@@ -12,7 +12,11 @@ export class CustomerDisplayPosAdapter {
     }
 
     dispatch() {
-        this.webrtc.pushMessage("customerDisplay", [this.data], { group: "customer_display" });
+        this.webrtc.pushMessage(
+            "customerDisplay",
+            [this.data, localStorage.getItem("device_uuid")],
+            { group: "customer_display" }
+        );
         this.webrtc.debounceSendMessages();
     }
 

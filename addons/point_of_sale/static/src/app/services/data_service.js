@@ -540,14 +540,10 @@ export class PosData {
 
     onConnectedPeer(peerId, peerGroup) {
         if (peerGroup === "terminal") {
-            console.log("On Connected Peer Terminal");
             const payload = this._buildFullSyncPayload();
             if (Object.keys(payload.records).length || Object.keys(payload.deleted).length) {
                 this.webrtc.sendSnapshot(peerId, payload);
             }
-        } else if (peerGroup === "customer_display") {
-            console.log("On Connected Peer Customer Display");
-            this.webrtc.sendSnapshot(peerId, { azerty: "azerty" });
         }
     }
 
@@ -664,7 +660,6 @@ export class PosData {
 
     async _handleSnapshot(from, group, payload) {
         if (group === "terminal") {
-            console.log("Handle snapshot from terminal", payload);
             const { records, deleted = {} } = payload;
             const syncId = this.models.generateSyncId();
             this.ignoredSyncs.add(syncId);
@@ -687,8 +682,6 @@ export class PosData {
                 this.models.clearSyncId();
                 queueMicrotask(() => this.ignoredSyncs.delete(syncId));
             }
-        } else if (group === "customer_display") {
-            console.log("Handle snapshot from customer display", payload);
         }
     }
 
