@@ -4,7 +4,7 @@ import json
 import logging
 from collections import defaultdict
 from datetime import datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from babel.dates import format_date
 
@@ -1273,10 +1273,19 @@ class PosConfig(models.Model):
     def _is_quantities_set(self):
         return self.use_closing_entry_by_product
 
+    _WEBRTC_PEER_GROUPS = frozenset({"terminal", "customer_display", "self_order", "preparation_display"})
+
     def webrtc_announce(self, peer_id, peer_group):
         self.ensure_one()
         if not self.env.user.has_group("point_of_sale.group_pos_user"):
             raise AccessError()
+
+        try:
+            UUID(peer_id, version=4)
+        except (ValueError, AttributeError, TypeError):
+            raise ValidationError(_("Invalid peer ID."))
+        if peer_group not in self._WEBRTC_PEER_GROUPS:
+            raise ValidationError(_("Invalid peer group."))
 
         session = self.env["pos.session"].search([
             ("config_id", "=", self.id),

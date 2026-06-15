@@ -13,7 +13,7 @@ export class CustomerDisplayPosAdapter {
 
     dispatch() {
         this.webrtc.pushMessage(
-            "customerDisplay",
+            "update_customer_display",
             [this.data, localStorage.getItem("device_uuid")],
             { group: "customer_display" }
         );

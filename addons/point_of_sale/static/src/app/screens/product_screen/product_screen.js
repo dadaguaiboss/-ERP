@@ -63,14 +63,6 @@ export class ProductScreen extends Component {
             quantityByProductTmplId: {},
         });
 
-        this.webrtc
-            .register("hello1", (from, name) => {
-                console.log(`👋 Hello from ${from}: ${name}`);
-            })
-            .register("hello2", (from, name) => {
-                console.log(`👋👋 Hello again from ${from}: ${name}`);
-            });
-
         useRouterParamsChecker();
         onMounted(() => {
             this.currentOrder.deselectOrderline();
@@ -155,30 +147,6 @@ export class ProductScreen extends Component {
             },
             onDrop: async (params) => this._sortDrop(params),
         });
-    }
-
-    pause() {
-        // eslint-disable-next-line no-debugger
-        debugger;
-    }
-
-    webrtcLog() {
-        this.webrtc.pushMessage("hello1", ["world1"], { group: "terminal" });
-        this.webrtc.pushMessage("hello2", ["world2"], { group: "terminal", local: true });
-        this.webrtc.debounceSendMessages();
-    }
-
-    webrtcLogCustomerDisplay() {
-        this.webrtc.pushMessage("helloCustomerDisplay", ["Hello Customer Display!"], {
-            group: "customer_display",
-        });
-        this.webrtc.debounceSendMessages();
-    }
-
-    webrtcHelloAll() {
-        this.webrtc.pushMessage("helloAll", ["Hello Everyone!"]);
-        this.webrtc.pushMessage("helloAll", ["Hello Again Everyone!"], { local: true });
-        this.webrtc.debounceSendMessages();
     }
 
     async _sortDrop({ element, previous, next }) {

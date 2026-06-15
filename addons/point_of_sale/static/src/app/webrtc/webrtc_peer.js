@@ -5,7 +5,7 @@ export class WebRtcPeer {
         this.channel = data.channel || null;
         this.group = data.group || null;
         this.pendingCandidates = [];
-        this.lastPong = Date.now();
+        this.lastPong = Date.now(); // gives a full heartbeat interval grace period before zombie cleanup
         this.wasConnected = false;
         this.retryCount = 0;
     }

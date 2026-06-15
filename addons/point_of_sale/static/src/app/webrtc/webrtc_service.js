@@ -2,7 +2,6 @@ import { debounce } from "@web/core/utils/timing";
 import { registry } from "@web/core/registry";
 import { session } from "@web/session";
 import { WebRtcPeer } from "./webrtc_peer";
-import { webrtcMessageHandlers } from "./webrtc_customer_display";
 import { uuidv4 } from "@point_of_sale/utils";
 
 export class WebRtcService {
@@ -23,10 +22,6 @@ export class WebRtcService {
 
         this.debounceSendMessages = debounce(this._flush.bind(this), 300);
         this.ready = this._init();
-    }
-
-    getDebugId(peerId) {
-        return peerId.split("-")[0];
     }
 
     // ─── Public API ───────────────────────────────────────────────────────────
@@ -102,7 +97,7 @@ export class WebRtcService {
         const batches = this._queue.reduce((acc, msg) => {
             const options = msg.options || {};
             const groups = options.groups || (options.group ? [options.group] : ["all"]);
-            const key = groups.join(",");
+            const key = JSON.stringify([...groups].sort());
             acc[key] = acc[key] || { groups, msgs: [] };
             acc[key].msgs.push(msg);
             return acc;
@@ -146,15 +141,9 @@ export class WebRtcService {
     // ─── Init ─────────────────────────────────────────────────────────────────
 
     async _init() {
-        this._populateRegistry();
+        console.log("[WebRTC] id:", this.id, "group:", this.group);
         await this._announce();
         return this;
-    }
-
-    _populateRegistry() {
-        Object.entries(webrtcMessageHandlers).forEach(([name, fn]) => {
-            this.register(name, fn);
-        });
     }
 
     async _announce() {
@@ -248,9 +237,6 @@ export class WebRtcService {
     }
 
     _onChannelOpen(peerId) {
-        console.log(
-            `WEBRTC channel open ${this.getDebugId(this.id)} <--> ${this.getDebugId(peerId)}`
-        );
         const peer = this.connections.get(peerId);
         if (peer) {
             peer.wasConnected = true;
@@ -264,10 +250,6 @@ export class WebRtcService {
     }
 
     _onChannelClose(peerId, args) {
-        console.log(
-            `WEBRTC channel closed ${this.getDebugId(this.id)} <--> ${this.getDebugId(peerId)}`,
-            args
-        );
         this._closeConnection(peerId);
     }
 
@@ -278,7 +260,13 @@ export class WebRtcService {
     // ─── Incoming message handling ────────────────────────────────────────────────
 
     _onRemoteMessage(from, raw) {
-        const payload = JSON.parse(raw);
+        let payload;
+        try {
+            payload = JSON.parse(raw);
+        } catch {
+            console.error(`[WebRTC] Malformed message from ${from}`);
+            return;
+        }
 
         switch (payload.type) {
             case "batch":
@@ -314,12 +302,10 @@ export class WebRtcService {
     }
 
     _onPing(from) {
-        console.log(`${this.getDebugId(this.id)} <-- PING from ${this.getDebugId(from)}`);
         this.connections.get(from)?.send({ type: "pong" });
     }
 
     _onPong(from) {
-        console.log(`${this.getDebugId(this.id)} <-- PONG from ${this.getDebugId(from)}`);
         const peer = this.connections.get(from);
         if (peer) {
             peer.lastPong = Date.now();
@@ -359,18 +345,26 @@ export class WebRtcService {
         const peer = this._addPeer(payload.from, { pc, group: payload.group });
         this._setupPeerConnection(pc, payload.from);
 
-        await pc.setRemoteDescription(payload.sdp);
-        await peer.flushPendingCandidates();
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        await this._signal(payload.from, { type: "answer", sdp: pc.localDescription });
+        try {
+            await pc.setRemoteDescription(payload.sdp);
+            await peer.flushPendingCandidates();
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await this._signal(payload.from, { type: "answer", sdp: pc.localDescription });
+        } catch {
+            this._closeConnection(payload.from);
+        }
     }
 
     async _onAnswer(payload) {
         const peer = this.connections.get(payload.from);
         if (peer?.pc?.signalingState === "have-local-offer") {
-            await peer.pc.setRemoteDescription(payload.sdp);
-            await peer.flushPendingCandidates();
+            try {
+                await peer.pc.setRemoteDescription(payload.sdp);
+                await peer.flushPendingCandidates();
+            } catch {
+                this._closeConnection(payload.from);
+            }
         }
     }
 
@@ -396,7 +390,6 @@ export class WebRtcService {
 
     _sendPing() {
         this.connections.forEach((peer) => {
-            console.log(`PING ${this.getDebugId(this.id)} --> ${this.getDebugId(peer.id)}`);
             peer.send({ type: "ping" });
         });
     }
@@ -431,15 +424,11 @@ export class WebRtcService {
     }
 
     _closeAllConnections() {
-        console.log(`${this.getDebugId(this.id)} Closing all connections...`);
         this.connections.forEach((peer) => peer.close());
         this.connections.clear();
     }
 
     _closeConnection(peerId) {
-        console.warn(
-            `${this.getDebugId(this.id)} <--> ${this.getDebugId(peerId)} connection closed`
-        );
         this.connections.get(peerId)?.close();
         this.connections.delete(peerId);
     }

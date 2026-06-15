@@ -10,7 +10,7 @@ export const CustomerDisplayDataService = {
         const data = proxy({});
         const pairedDeviceUuid = localStorage.getItem("device_uuid");
 
-        webrtc.register("customerDisplay", (from, payload, deviceUuid) => {
+        webrtc.register("update_customer_display", (from, payload, deviceUuid) => {
             if (deviceUuid !== pairedDeviceUuid) {
                 return;
             }
