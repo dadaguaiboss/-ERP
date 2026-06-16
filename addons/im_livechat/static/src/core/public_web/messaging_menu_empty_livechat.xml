@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+<t t-name="im_livechat.MessagingMenuEmptyLivechat" t-inherit="mail.MessagingMenuEmpty" t-inherit-mode="primary">
+    <xpath expr="//div[hasclass('o-mail-MessagingMenuEmpty')]" position="inside">
+        <button class="btn btn-primary btn-sm mt-1" t-on-click="() => this.openLivechatKanban()">Connect</button>
+    </xpath>
+</t>
+
+</templates>

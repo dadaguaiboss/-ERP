@@ -29,9 +29,6 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #       - search_count mail_canned_response
     #   [enterprise] search_fetch mail_activity_type (voip_config)
     #   [enterprise] search_count voip_call (_get_number_of_missed_calls)
-    #   2: show_livechat_category
-    #       - search discuss_channel_member (is_self for ACL check)
-    #       - search_count discuss_channel_member
     #   11: store add odoobot:
     #       - fetch res_partner (_read_format)
     #         [enterprise] search ai_agent (_compute_im_status ai override)
@@ -45,7 +42,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     #       - search hr_employee_location (_store_im_status_fields hr_homeworking override)
     #       - fetch hr_employee (_compute_work_location_type)
     #       - search hr_leave (_compute_leave_status)
-    _query_count_init_store = 23
+    _query_count_init_store = 21
     # Queries for _query_count_init_messaging (in order):
     #   2: _search_is_member (for current user, first occurence _search_is_member for chathub given channel ids)
     #       - fetch res_users
@@ -492,7 +489,6 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                 "mt_note": self.env.ref("mail.mt_note").id,
                 "odoobot": self.user_root.partner_id.id,
                 "self_user": self.users[0].id,
-                "show_livechat_category": True,
                 "settings": {
                     "calendar_show_activities": True,
                     "channel_notifications": False,

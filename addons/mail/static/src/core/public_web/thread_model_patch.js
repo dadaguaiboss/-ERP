@@ -23,37 +23,49 @@ const threadModelPatch = {
                 }
             },
         });
+        this.messagingMenuTabs = fields.Many("MessagingMenuTab", {
+            inverse: "threads",
+            /** @this {import("models").Thread} */
+            compute() {
+                return this.store.messagingMenu.tabs.filter(
+                    (tab) =>
+                        tab.matchesThread(this) || tab.filters.some((f) => f.matchesThread?.(this))
+                );
+            },
+            eager: true,
+        });
+        this.primaryMessagingMenuTab = fields.One("MessagingMenuTab", {
+            /** @this {import("models").Thread} */
+            compute() {
+                return this.messagingMenuTabs[0];
+            },
+        });
+        this.messagingMenuTabsWithCounter = fields.Many("MessagingMenuTab", {
+            inverse: "threadsWithCounter",
+            /** @this {import("models").Thread} */
+            compute() {
+                return this._computeMessagingMenuTabsWithCounter();
+            },
+            eager: true,
+        });
     },
+    _computeMessagingMenuTabsWithCounter() {},
     /** @param {boolean} pushState */
     setAsDiscussThread(pushState) {
         if (pushState === undefined) {
             pushState = !this.discussAppAsThread;
         }
         this.store.discuss.thread = this;
-        this.store.discuss.activeTab = !this.store.env.services.ui.isSmall
-            ? "notification"
-            : this.model === "mail.box"
-            ? this.store.self_user?.notification_type === "inbox"
-                ? "inbox"
-                : "bookmark"
-            : ["chat", "group"].includes(this.channel?.channel_type)
-            ? "chat"
-            : "channel";
         if (pushState) {
             this.setActiveURL();
         }
-        if (
-            this.store.env.services.ui.isSmall &&
-            this.model !== "mail.box" &&
-            !this.store.is_welcome_page_displayed
-        ) {
+        if (this.store.env.services.ui.isSmall && !this.store.is_welcome_page_displayed) {
             this.open({ focus: true });
         }
     },
 
     setActiveURL() {
-        const activeId =
-            typeof this.id === "string" ? `mail.box_${this.id}` : `discuss.channel_${this.id}`;
+        const activeId = `discuss.channel_${this.id}`;
         router.pushState({ active_id: activeId });
         if (
             this.store.action_discuss_id &&

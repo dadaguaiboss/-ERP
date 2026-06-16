@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+<t t-name="mail.MessagingMenu">
+    <t t-if="this.inDropdown" t-call="mail.MessagingMenu-navigation"/>
+    <div class="o-mail-MessagingMenu d-flex flex-column flex-grow-1 overflow-hidden min-h-0 o-min-width-0 w-100">
+        <div t-if="!this.isMobileOS()" class="o-mail-MessagingMenu-searchContainer d-flex align-items-center gap-1 p-2 o-ps-2_5">
+            <DiscussSearch autofocus="this.autofocus" class="'flex-grow-1'" searchTerm="this.searchTerm" setSearchTerm="(v) => this.searchTerm.set(v)"/>
+            <t t-foreach="this.props.activeTab().filters" t-as="filter" t-key="filter.id">
+                <button
+                    class="btn btn-sm btn-secondary flex-shrink-0"
+                    t-att-class="{ active: this.selectedFilterId() === filter.id }"
+                    t-att-aria-pressed="this.selectedFilterId() === filter.id ? 'true' : 'false'"
+                    t-on-click="() => this.selectedFilterId.set(this.selectedFilterId() === filter.id ? null : filter.id)"
+                >
+                    <t t-out="filter.btnText"/>
+                </button>
+            </t>
+            <t t-foreach="this.props.activeTab().actions" t-as="action" t-key="action.id">
+                <button class="btn btn-sm btn-primary flex-shrink-0" t-att-disabled="action.isDisabled?.()" t-on-click="() => this.onClickAction(action)">
+                    <i t-if="action.icon" t-attf-class="{{action.icon}} me-1"/>
+                    <t t-out="action.btnText"/>
+                </button>
+            </t>
+        </div>
+        <div class="o-mail-MessagingMenu-tabContent d-flex flex-column overflow-auto o-scrollbar-thin flex-grow-1 list-group list-group-flush">
+            <t name="messagingMenuExtraItems"/>
+            <MessagingMenuItem
+                t-foreach="this.messages()" t-as="message" t-key="'msg_' + message.id"
+                message="message"
+                activeTab="this.props.activeTab"
+                onClickItem="() => this.onClickItem(message, message.thread)"
+            />
+            <MessagingMenuItem
+                t-foreach="this.threads()" t-as="thread" t-key="thread.localId"
+                thread="thread"
+                activeTab="this.props.activeTab"
+                onClickItem="() => this.onClickItem(null, thread)"
+            />
+            <t t-if="this.isEmpty()">
+                <MessagingMenuEmpty t-if="this.noSearchResultText" title="this.noSearchResultText"/>
+                <t t-elif="this.props.activeTab().filterStatusByKey[this.selectedFilterId()] === 'loaded' and this.props.activeTab().emptyState">
+                    <t t-set="emptyState" t-value="this.props.activeTab().emptyState"/>
+                    <t t-if="emptyState.component" t-component="emptyState.component" tab="this.props.activeTab()" title="emptyState.title" subtitle="emptyState.subtitle"/>
+                    <MessagingMenuEmpty t-else="" title="emptyState.title" subtitle="emptyState.subtitle"/>
+                </t>
+            </t>
+            <span t-if="!this.searchTerm()" class="pt-1" t-custom-ref="load-more"/>
+        </div>
+    </div>
+    <t t-if="!this.inDropdown" t-call="mail.MessagingMenu-navigation"/>
+</t>
+
+<t t-name="mail.MessagingMenu-navigation">
+    <nav t-att-class="{'o-desktop': !this.ui.isSmall, 'border-top': !this.inDropdown}" t-attf-class="o-mail-MessagingMenu-navbar overflow-y-auto d-flex flex-shrink-0 w-100 p-1 gap-1 o-scrollbar-thin o-mail-MessagingMenu-navbar-with-{{this.store.messagingMenu.visibleTabs.length}}-elements" t-on-wheel.stop="(ev) => this.onNavbarWheel(ev)">
+        <button
+            t-foreach="this.store.messagingMenu.visibleTabs" t-key="tab.id" t-as="tab"
+            class="o-mail-MessagingMenu-tab btn d-flex flex-column align-items-center flex-grow-1 flex-shrink-1 p-1 bg-transparent position-relative border-0"
+            t-att-class="{
+                'active': this.props.activeTab().eq(tab),
+                'pb-4': this.isIosPwa,
+                'pb-2': !this.isIosPwa,
+            }"
+            t-on-click="() => this.props.onTabChange(tab)"
+            t-att-aria-label="tab.label"
+        >
+            <i t-attf-class="o-mail-MessagingMenu-tabIcon {{ this.props.activeTab().eq(tab) and tab.activeIcon ? tab.activeIcon : tab.icon }} rounded-pill mx-auto p-2 fs-5"/>
+            <span class="o-xsmaller text-nowrap" t-out="tab.label"/>
+            <span t-if="tab.counter" t-attf-class="badge o-discuss-badge rounded-pill position-absolute o-mail-MessagingMenu-tabCounter overflow-visible d-inline-block {{ tab.counterStyle === 'count' ? 'o-count' : '' }}" t-out="tab.counter"/>
+        </button>
+    </nav>
+</t>
+
+</templates>

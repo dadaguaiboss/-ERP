@@ -197,14 +197,12 @@ test("Sort partner suggestions by recent chats", async () => {
     ]);
     await start();
     await openDiscuss();
-    await click(".o-mail-DiscussSidebarChannel-itemName:text('User 2')");
+    await click(".o-mail-NotificationItem:has(:text('User 2'))");
     await insertText(".o-mail-Composer-input", "This is a test");
     await press("Enter");
     await contains(".o-mail-Message-content:text('This is a test')");
-    await click(".o-mail-DiscussSidebarChannel-itemName:text('General')");
-    await contains(
-        ".o-mail-DiscussSidebarCategory-chat + .o-mail-DiscussSidebarCategory-channels .o-mail-DiscussSidebarChannel:eq(0):has(:text('User 2'))"
-    );
+    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await click(".o-mail-NotificationItem:has(:text('General'))");
     await insertText(".o-mail-Composer-input[placeholder='Message #General…']", "@");
     await insertText(".o-mail-Composer-input", "User");
     await contains(".o-mail-Composer-suggestion strong", { count: 3 });

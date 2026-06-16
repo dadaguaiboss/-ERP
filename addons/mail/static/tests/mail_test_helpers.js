@@ -38,17 +38,14 @@ import { emojiLoader } from "@web/core/emoji_picker/emoji_loader";
 import { registry } from "@web/core/registry";
 import { MEDIAS_BREAKPOINTS, utils as uiUtils } from "@web/core/ui/ui_service";
 import { useServiceProtectMethodHandling } from "@web/core/utils/hooks";
+import { IndexedDB } from "@web/core/utils/indexed_db";
 import { session } from "@web/session";
 import { WebClient } from "@web/webclient/webclient";
 export { SIZES } from "@web/core/ui/ui_service";
-import { IndexedDB } from "@web/core/utils/indexed_db";
 
 import { SoundEffects } from "@mail/core/common/sound_effects_service";
 import { UPDATE_EVENT } from "@mail/discuss/call/common/peer_to_peer";
 import { Network, Rtc } from "@mail/discuss/call/common/rtc_service";
-import { DiscussAppCategory } from "@mail/discuss/core/public_web/discuss_app/discuss_app_category_model";
-import { makeRecordFieldLocalId } from "@mail/model/misc";
-import { LocalStorageEntry } from "@mail/utils/common/local_storage";
 import {
     DISCUSS_ACTION_ID,
     authenticateGuest,
@@ -787,19 +784,11 @@ export function setupChatHub({ opened = [], folded = [] } = {}) {
 }
 
 export function setDiscussSidebarCategoryFoldState(categoryId, val) {
-    const localId = DiscussAppCategory.localId(categoryId);
-    const lse = new LocalStorageEntry(makeRecordFieldLocalId(localId, "is_open"));
-    if (val) {
-        lse.set(!val);
-    } else {
-        lse.remove();
-    }
+    // TODO TSM
 }
 
 export function isDiscussSidebarCategoryFolded(categoryId) {
-    const localId = DiscussAppCategory.localId(categoryId);
-    const lse = new LocalStorageEntry(makeRecordFieldLocalId(localId, "is_open"));
-    return !(lse.get() ?? true);
+    // TODO TSM
 }
 
 export function assertChatHub({ opened = [], folded = [] }) {

@@ -892,6 +892,67 @@ function _resolve_messages(store, fetch_params, { extraKwargs = {}, filter = () 
     });
     return res.messages;
 }
+
+/**
+ * Resolve `self_member_id.<field>` conditions in a channel domain by querying
+ * DiscussChannelMember directly, since the mock server doesn't support relational field
+ * traversal in domains.
+ */
+function _resolve_self_member_domain(domain) {
+    /** @type {import("mock_models").DiscussChannelMember} */
+    const DiscussChannelMember = this.env["discuss.channel.member"];
+    return domain.map((condition) => {
+        if (Array.isArray(condition) && condition[0].startsWith("self_member_id.")) {
+            const memberField = condition[0].slice("self_member_id.".length);
+            const matchingChannelIds = DiscussChannelMember._filter([
+                ["is_self", "=", true],
+                [memberField, condition[1], condition[2]],
+            ]).map((m) => m.channel_id);
+            return ["id", "in", matchingChannelIds];
+        }
+        return condition;
+    });
+}
+
+function _with_last_message(store, channelIds) {
+    /** @type {import("mock_models").MailMessage} */
+    const MailMessage = this.env["mail.message"];
+    /** @type {import("mock_models").MailNotification} */
+    const MailNotification = this.env["mail.notification"];
+    const partnerId = this.env.user?.partner_id;
+    const lastMessageIds = channelIds
+        .map(
+            (channelId) =>
+                MailMessage._filter([
+                    ["model", "=", "discuss.channel"],
+                    ["res_id", "=", channelId],
+                ]).sort((a, b) => b.id - a.id)[0]
+        )
+        .filter(Boolean)
+        .map((message) => message.id);
+    const messageIdsToLoad = new Set(lastMessageIds);
+    if (partnerId) {
+        const inboxNotificationMessageIds = new Set(
+            MailNotification._filter([
+                ["notification_type", "=", "inbox"],
+                ["res_partner_id", "=", partnerId],
+            ]).map((n) => n.mail_message_id)
+        );
+        for (const channelId of channelIds) {
+            const lastNeedactionMessage = MailMessage._filter([
+                ["model", "=", "discuss.channel"],
+                ["res_id", "=", channelId],
+            ])
+                .filter((m) => inboxNotificationMessageIds.has(m.id))
+                .sort((a, b) => b.id - a.id)[0];
+            if (lastNeedactionMessage) {
+                messageIdsToLoad.add(lastNeedactionMessage.id);
+            }
+        }
+    }
+    store.add(MailMessage.browse([...messageIdsToLoad]), makeKwArgs({ for_current_user: true }));
+}
+
 function _process_request_for_all(store, name, params, context = {}) {
     /** @type {import("mock_models").DiscussChannel} */
     const DiscussChannel = this.env["discuss.channel"];
@@ -908,9 +969,6 @@ function _process_request_for_all(store, name, params, context = {}) {
     /** @type {import("mock_models").ResUsers} */
     const ResUsers = this.env["res.users"];
     if (name === "init_messaging") {
-        if (!MailGuest._get_guest_from_context() || !ResUsers._is_public(this.env.uid)) {
-            ResUsers._init_messaging([this.env.uid], store, context);
-        }
         const guest = ResUsers._is_public(this.env.uid) && MailGuest._get_guest_from_context();
         const members = DiscussChannelMember._filter([
             guest ? ["guest_id", "=", guest.id] : ["partner_id", "=", this.env.user.partner_id],
@@ -918,6 +976,17 @@ function _process_request_for_all(store, name, params, context = {}) {
         ]);
         const channelsDomain = [["id", "in", members.map((m) => m.channel_id)]];
         store.add(DiscussChannel.browse(DiscussChannel.search(channelsDomain)));
+        if (!ResUsers._is_public(this.env.uid)) {
+            const odoobotChatMembers = DiscussChannelMember._filter([
+                ["partner_id", "=", serverState.odoobotId],
+            ]);
+            const odoobotChatIds = DiscussChannel.search([
+                ["channel_type", "=", "chat"],
+                ["id", "in", odoobotChatMembers.map((m) => m.channel_id)],
+                ["channel_member_ids", "any", [["partner_id", "=", this.env.user.partner_id]]],
+            ]);
+            store.add(DiscussChannel.browse(odoobotChatIds));
+        }
     }
     if (name === "failures" && this.env.user?.partner_id) {
         const [partner] = ResPartner.browse(this.env.user.partner_id);
@@ -996,21 +1065,7 @@ function _process_request_for_all(store, name, params, context = {}) {
         const channels = DiscussChannel.search([["id", "=", ids]]);
         store.add(DiscussChannel.browse(channels));
         if (with_last_message) {
-            store.add(
-                MailMessage.browse(
-                    channels
-                        .map(
-                            (channelId) =>
-                                MailMessage._filter([
-                                    ["model", "=", "discuss.channel"],
-                                    ["res_id", "=", channelId],
-                                ]).sort((a, b) => b.id - a.id)[0]
-                        )
-                        .filter(Boolean)
-                        .map((message) => message.id)
-                ),
-                makeKwArgs({ for_current_user: true })
-            );
+            _with_last_message.call(this, store, ids);
         }
     }
     if (name === "res.partner") {
@@ -1118,6 +1173,78 @@ function _process_request_for_all(store, name, params, context = {}) {
         );
         store.resolve_data_request({ channel: mailDataHelpers.Store.one(channelId) });
     }
+    if (name === "/mail/messaging_menu/load_more") {
+        const { display_mode, domain = [], limit = 30, search_term } = params;
+        if (display_mode === "channel") {
+            const channelDomain = [...domain];
+            if (search_term) {
+                channelDomain.push(["name", "ilike", search_term]);
+            }
+            const resolvedDomain = _resolve_self_member_domain.call(this, channelDomain);
+            const selfFavoriteChannelIds = DiscussChannelMember._filter([
+                ["is_favorite", "=", true],
+            ]).map((m) => m.channel_id);
+            const favoriteIds = DiscussChannel.search(
+                [...resolvedDomain, ["id", "in", selfFavoriteChannelIds]],
+                makeKwArgs({
+                    limit,
+                    order: "last_interest_dt desc, id desc",
+                })
+            );
+            const channelIds = [...favoriteIds];
+            const remaining = limit - channelIds.length;
+            if (remaining > 0) {
+                const otherIds = DiscussChannel.search(
+                    [...resolvedDomain, ["id", "not in", channelIds]],
+                    makeKwArgs({
+                        limit: remaining,
+                        order: "last_interest_dt desc, id desc",
+                    })
+                );
+                channelIds.push(...otherIds);
+            }
+            const channels = DiscussChannel.browse(channelIds);
+            store.add(channels);
+            store.add(
+                DiscussChannelMember.browse(
+                    DiscussChannelMember.search([
+                        ["channel_id", "in", channelIds],
+                        ["is_self", "=", true],
+                    ])
+                ),
+                ["is_favorite"]
+            );
+            _with_last_message.call(this, store, channelIds);
+            store.resolve_data_request({ channel_ids: channelIds });
+        }
+        if (display_mode === "message") {
+            _resolve_messages.call(this, store, {
+                domain,
+                fetch_params: {
+                    limit,
+                    search_term: search_term || undefined,
+                },
+            });
+        }
+    }
+    if (name === "/mail/messaging_menu/get_most_popular_channels") {
+        const countByChannelId = {};
+        for (const member of DiscussChannelMember) {
+            const [channel] = DiscussChannel.browse(member.channel_id);
+            if (channel && channel.channel_type === "channel") {
+                countByChannelId[member.channel_id] =
+                    (countByChannelId[member.channel_id] || 0) + 1;
+            }
+        }
+        const topChannelIds = Object.entries(countByChannelId)
+            .sort(([, a], [, b]) => b - a)
+            .slice(0, 3)
+            .map(([channelId]) => Number(channelId));
+        store.add(DiscussChannel.browse(topChannelIds));
+        store.add({
+            most_popular_channels: mailDataHelpers.Store.many(DiscussChannel.browse(topChannelIds)),
+        });
+    }
 }
 
 function _process_request_for_logged_in_user(store, name, params) {
@@ -1154,17 +1281,6 @@ function _process_request_for_logged_in_user(store, name, params) {
                     MailMessage.browse(message_id),
                     makeKwArgs({ for_current_user: true })
                 );
-                const bus_last_id = BusBus.lastBusNotificationId;
-                cur_store.add({
-                    bookmarkBox: {
-                        counter: MailMessage._filter([
-                            ["bookmarked_partner_ids", "in", [this.env.user.partner_id]],
-                        ]).length,
-                        counter_bus_id: bus_last_id,
-                        id: "bookmark",
-                        model: "mail.box",
-                    },
-                });
             }
         }
         const [partner] = ResPartner.read(this.env.user.partner_id);
@@ -1208,6 +1324,67 @@ function _process_request_for_logged_in_user(store, name, params) {
             ...params.fetch_params,
             domain: [["bookmarked_partner_ids", "in", [this.env.user.partner_id]]],
         });
+    }
+    if (name === "/mail/messaging_menu/initialize_counters") {
+        const { channel_domain_by_tab_id = {}, message_domain_by_tab_id = {} } = params;
+        let allUnreadChannelIds = [];
+        if (Object.keys(channel_domain_by_tab_id).length) {
+            /** @type {import("mock_models").DiscussChannel} */
+            const DiscussChannel = this.env["discuss.channel"];
+            /** @type {import("mock_models").DiscussChannelMember} */
+            const DiscussChannelMember = this.env["discuss.channel.member"];
+            /** @type {import("mock_models").MailMessage} */
+            const MailMessage = this.env["mail.message"];
+            /** @type {import("mock_models").MailNotification} */
+            const MailNotification = this.env["mail.notification"];
+            DiscussChannelMember._compute_message_unread_counter();
+            const allMembers = DiscussChannelMember._filter([
+                ["is_self", "=", true],
+                ["is_pinned", "=", true],
+                ["mute_until_dt", "=", false],
+            ]).filter((m) => {
+                const [channel] = DiscussChannel.browse(m.channel_id);
+                return channel && channel.active !== false;
+            });
+            const membersWithUnread = allMembers.filter((m) => {
+                if (m.message_unread_counter) {
+                    return true;
+                }
+                const channelMessageIds = MailMessage._filter([
+                    ["model", "=", "discuss.channel"],
+                    ["res_id", "=", m.channel_id],
+                ]).map((msg) => msg.id);
+                return (
+                    MailNotification._filter([
+                        ["res_partner_id", "=", this.env.user.partner_id],
+                        ["is_read", "=", false],
+                        ["mail_message_id", "in", channelMessageIds],
+                    ]).length > 0
+                );
+            });
+            allUnreadChannelIds = membersWithUnread.map((m) => m.channel_id);
+            for (const [tabId, domain] of Object.entries(channel_domain_by_tab_id)) {
+                const tabUnreadChannelIds = DiscussChannel.search([
+                    ["id", "in", allUnreadChannelIds],
+                    ..._resolve_self_member_domain.call(this, domain),
+                ]);
+                store._add_model_values("MessagingMenuTab", {
+                    id: tabId,
+                    init_unread_ids: tabUnreadChannelIds,
+                });
+            }
+        }
+        if (Object.keys(message_domain_by_tab_id).length) {
+            /** @type {import("mock_models").MailMessage} */
+            const MailMessage = this.env["mail.message"];
+            for (const [tabId, domain] of Object.entries(message_domain_by_tab_id)) {
+                const messageIds = MailMessage._filter(domain).map((m) => m.id);
+                store._add_model_values("MessagingMenuTab", {
+                    id: tabId,
+                    init_unread_ids: messageIds,
+                });
+            }
+        }
     }
     if (name === "/mail/thread/messages") {
         const thread = this.env[params.thread_model].browse(params.thread_id);

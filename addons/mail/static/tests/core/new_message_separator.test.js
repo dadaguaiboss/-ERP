@@ -165,9 +165,10 @@ test("keep new message separator until user goes back to the thread", async () =
         "mail.record/insert",
         (n) => n["discuss.channel.member"][0].new_message_separator,
     ]);
-    await hootClick(".o-mail-DiscussSidebar-item:contains(History)");
+    await hootClick(".o-mail-MessagingMenu-tab:has(:text('History'))");
     await contains(".o-mail-DiscussContent-threadName", { value: "History" });
-    await hootClick(".o-mail-DiscussSidebar-item:contains(test)");
+    await hootClick(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await hootClick(".o-mail-NotificationItem:has(:text('test'))");
     await contains(".o-mail-DiscussContent-threadName", { value: "test" });
     await contains(".o-mail-Message:has(:text('Message body 2'))");
     await contains(".o-mail-Thread-newMessage:contains('New')", { count: 0 });
@@ -378,7 +379,7 @@ test("only show new message separator in its thread", async () => {
     await start();
     await openDiscuss(channelId);
     await contains(".o-mail-Thread-newMessage ~ .o-mail-Message:has(:text('@Mitchell Admin'))");
-    await click(".o-mail-DiscussSidebar-item:text('Inbox')");
+    await click(".o-mail-MessagingMenu-tab:has(:text('Inbox'))");
     await contains(".o-mail-DiscussContent-threadName", { value: "Inbox" });
     await contains(".o-mail-Message:has(:text('@Mitchell Admin'))");
     await contains(".o-mail-Thread-newMessage ~ .o-mail-Message:has(:text('@Mitchell Admin'))", {

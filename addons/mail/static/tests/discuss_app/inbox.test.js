@@ -400,13 +400,13 @@ test("inbox: mark all messages as read", async () => {
     await start();
     await openDiscuss("mail.box_inbox");
     await contains("button:has(:text('Inbox'))", { contains: [".badge:text('2')"] });
-    await contains(".o-mail-DiscussSidebarChannel", {
+    await contains(".o-mail-MessagingMenuItem", {
         contains: [["span:text('General')"], [".badge:text('2')"]],
     });
     await contains(".o-mail-DiscussContent .o-mail-Message", { count: 2 });
     await click(".o-mail-DiscussContent-header button:enabled:text('Mark all read')");
     await contains("button:has(:text('Inbox'))", { contains: [".badge", { count: 0 }] });
-    await contains(".o-mail-DiscussSidebarChannel", {
+    await contains(".o-mail-MessagingMenuItem", {
         contains: [["span:text('General')"], [".badge", { count: 0 }]],
     });
     await contains(".o-mail-Message", { count: 0 });
@@ -525,7 +525,8 @@ test("inbox messages are never squashed", async () => {
     await contains(".o-mail-Message", { count: 2 });
     await contains(".o-mail-Message:not(.o-squashed):has(:text('body1'))");
     await contains(".o-mail-Message:not(.o-squashed):has(:text('body2'))");
-    await click(".o-mail-DiscussSidebarChannel:has(:text('test'))");
+    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await click(".o-mail-NotificationItem:has(:text('test'))");
     await contains(".o-mail-Message.o-squashed:has(:text('body2'))");
 });
 
@@ -651,11 +652,12 @@ test("Clear need action counter when opening a channel", async () => {
     ]);
     await start();
     await openDiscuss("mail.box_inbox");
-    await contains(".o-mail-DiscussSidebarChannel:has(:text('General'))", {
+    await contains(".o-mail-NotificationItem:has(:text('General'))", {
         contains: [".badge:text('2')"],
     });
-    await click(".o-mail-DiscussSidebarChannel:has(:text('General'))");
-    await contains(".o-mail-DiscussSidebar-item:has(:text('General'))", {
+    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await click(".o-mail-NotificationItem:has(:text('General'))");
+    await contains(".o-mail-NotificationItem:has(:text('General'))", {
         contains: [".badge", { count: 0 }],
     });
 });
@@ -711,7 +713,7 @@ test("can mark message as unread from history", async () => {
     await contains(".o-mail-Message-body:text(lorem ipsum)", { count: 0 });
     await click(".o-mail-Mailbox[data-mailbox-id='inbox'] .badge:text(1)");
     await contains(".o-mail-Message-body:text(lorem ipsum)");
-    await click(".o-mail-MessagingMenu-counter:text(1)");
+    await click(".o-mail-MessagingMenuDropdown-counter:text(1)");
     await contains(".o-mail-NotificationItem-text:text(John Doe: lorem ipsum)");
 });
 

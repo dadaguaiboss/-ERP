@@ -4,13 +4,9 @@ export class DiscussApp extends Record {
     static singleton = true;
 
     INSPECTOR_WIDTH = 300;
-    COMPACT_SIDEBAR_WIDTH = 60;
-    /** @type {'notification'|'channel'|'chat'|'livechat'|'inbox'} */
-    activeTab = "notification";
-    searchTerm = "";
+    SIDEBAR_WIDTH = 400;
     isActive = false;
     isMemberPanelOpenByDefault = fields.Attr(true, { localStorage: true });
-    isSidebarCompact = fields.Attr(false, { localStorage: true });
     lastActiveId = fields.Attr(undefined, { localStorage: true });
     thread = fields.One("mail.thread", {
         inverse: "discussAppAsThread",
@@ -29,6 +25,13 @@ export class DiscussApp extends Record {
 
     _threadOnUpdate() {
         this.lastActiveId = this.store["mail.thread"].localIdToActiveId(this.thread?.localId);
+        if (this.thread) {
+            const menu = this.store.messagingMenu;
+            if (!this.activeTab?.eq(menu.bookmarkTab)) {
+                this.activeTab =
+                    this.thread.channel?.primaryMessagingMenuTab ?? menu.visibleTabs[0];
+            }
+        }
     }
 }
 

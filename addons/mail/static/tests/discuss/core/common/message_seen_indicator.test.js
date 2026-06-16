@@ -118,8 +118,8 @@ test("mark channel as seen from the bus", async () => {
             { seen_message_id: messageId }
         ).get_result()
     );
-    await contains(".o-mail-MessageSeenIndicator[title='Seen by test']");
-    await contains(".o-mail-MessageSeenIndicator .fa-check", { count: 2 });
+    await contains(".o-mail-Message .o-mail-MessageSeenIndicator[title='Seen by test']");
+    await contains(".o-mail-Message .o-mail-MessageSeenIndicator .fa-check", { count: 2 });
 });
 
 test("should display message indicator when message is seen", async () => {
@@ -159,7 +159,7 @@ test("should display message indicator when message is seen", async () => {
             { seen_message_id: messageId }
         ).get_result()
     );
-    await contains(".o-mail-MessageSeenIndicator .fa-check", { count: 2 });
+    await contains(".o-mail-Message .o-mail-MessageSeenIndicator .fa-check", { count: 2 });
 });
 
 test("do not show message seen indicator on the last message seen by everyone when the current user is not author of the message", async () => {
@@ -255,7 +255,10 @@ test("all seen indicator in chat displayed only once (chat created by correspond
     await start();
     await openDiscuss(channelId);
     await contains(".o-mail-Message", { count: 2 });
-    await contains(".o-mail-MessageSeenIndicator.o-hasEveryoneSeen .fa-check", { count: 2 });
+    await contains(
+        ".o-mail-Message:eq(1) .o-mail-MessageSeenIndicator.o-hasEveryoneSeen .fa-check",
+        { count: 2 }
+    );
 });
 
 test("no seen indicator in 'channel' channels (with is_typing)", async () => {
@@ -303,7 +306,8 @@ test("no seen indicator in 'channel' channels (with is_typing)", async () => {
     await openDiscuss(channelId);
     await contains(".o-mail-Message:has(:text('channel-msg'))");
     await contains(".o-mail-MessageSeenIndicator .fa-check", { count: 0 }); // none in channel
-    await click(".o-mail-DiscussSidebarChannel-itemName:text('Demo User')");
+    await click(".o-mail-MessagingMenu-tab:has(:text('Chats'))");
+    await click(".o-mail-NotificationItem:has(:text('Demo User'))");
     await contains(".o-mail-Message:has(:text('chat-msg'))");
     await contains(".o-mail-MessageSeenIndicator .fa-check", { count: 0 }); // not seen in chat
     // simulate channel read by Demo User in both threads
@@ -332,8 +336,9 @@ test("no seen indicator in 'channel' channels (with is_typing)", async () => {
             is_typing: true,
         })
     );
-    await contains(".o-mail-MessageSeenIndicator .fa-check", { count: 2 }); // seen in chat
-    await click(".o-mail-DiscussSidebarChannel-itemName:text('test-channel')");
+    await contains(".o-mail-Message .o-mail-MessageSeenIndicator .fa-check", { count: 2 }); // seen in chat
+    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await click(".o-mail-NotificationItem:has(:text('test-channel'))");
     await contains(".o-mail-Message:has(:text('channel-msg'))");
     await contains(".o-mail-MessageSeenIndicator .fa-check", { count: 0 }); // none in channel
 });

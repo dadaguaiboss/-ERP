@@ -48,7 +48,7 @@ test("Thread rename", async () => {
     });
     triggerHotkey("Enter");
     await contains(`${env2.selector} .o-mail-DiscussContent-threadName[title='Sales']`);
-    await contains(`${env2.selector} .o-mail-DiscussSidebarChannel:text('Sales')`);
+    await contains(`${env2.selector} .o-mail-NotificationItem:has(:text('Sales'))`);
 });
 
 test.tags("focus required");
@@ -96,12 +96,12 @@ test.skip("Channel subscription is renewed when channel is added from invite", a
         },
     });
     await openDiscuss();
-    await contains(".o-mail-DiscussSidebarChannel");
+    await contains(".o-mail-MessagingMenuItem");
     getService("mail.store").fetchStoreData("/discuss/channel/add_members", {
         channel_id: channelId,
         user_ids: [serverState.userId],
     });
-    await contains(".o-mail-DiscussSidebarChannel", { count: 2 });
+    await contains(".o-mail-MessagingMenuItem", { count: 2 });
     await expect.waitForSteps(["update-channels"]); // FIXME: sometimes 1 or 2 update-channels
 });
 

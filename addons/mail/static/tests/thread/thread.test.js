@@ -207,16 +207,16 @@ test("scroll position is kept when navigating from one channel to another [CAN F
     await contains(".o-mail-Thread", { scroll: scrollTopValue });
     await tick(); // wait for the scroll to first unread to complete
     await scroll(".o-mail-Thread", scrollValue1);
-    await click(".o-mail-DiscussSidebarChannel-itemName:text('channel-2')");
+    await click(".o-mail-NotificationItem:has(:text('channel-2'))");
     await contains(".o-mail-Message", { count: 30 });
     const scrollValue2 = queryFirst(".o-mail-Thread").scrollHeight / 3;
     await contains(".o-mail-Thread", { scroll: scrollTopValue });
     await tick(); // wait for the scroll to first unread to complete
     await scroll(".o-mail-Thread", scrollValue2);
-    await click(".o-mail-DiscussSidebarChannel-itemName:text('channel-1')");
+    await click(".o-mail-NotificationItem:has(:text('channel-1'))");
     await contains(".o-mail-Message", { count: 20 });
     await contains(".o-mail-Thread", { scroll: scrollValue1 });
-    await click(".o-mail-DiscussSidebarChannel-itemName:text('channel-2')");
+    await click(".o-mail-NotificationItem:has(:text('channel-2'))");
     await contains(".o-mail-Message", { count: 30 });
     await contains(".o-mail-Thread", { scroll: scrollValue2 });
 });
@@ -808,7 +808,8 @@ test("can be marked as read while loading", async () => {
     await start();
     await openDiscuss();
     await contains(".o-discuss-badge:text('1')");
-    await click(".o-mail-DiscussSidebarChannel-itemName:text('Demo')");
+    await click(".o-mail-MessagingMenu-tab:has(:text('Chats'))");
+    await click(".o-mail-NotificationItem:has(:text('Demo'))");
     loadDeferred.resolve();
     await waitStoreFetch("/discuss/channel/messages");
     await contains(".o-discuss-badge", { count: 0 });
@@ -951,13 +952,14 @@ test("Show start message of conversation", async () => {
     await openDiscuss(channelId);
     await contains(".o-mail-Thread:has(:text('Welcome to #General!'))");
     await contains(".o-mail-Thread:has(:text('This is the start of the #General channel'))");
-    await click(".o-mail-DiscussSidebarChannel-subChannel:text('ThreadOne')");
+    await click(".o-mail-NotificationItem:has(:text('ThreadOne'))");
     await contains(".o-mail-Thread:has(:text('ThreadOne'))");
     await contains(".o-mail-Thread:has(:text('Started by Mitchell Admin'))");
-    await click(".o-mail-DiscussSidebarChannel-itemName:text('Demo')");
+    await click(".o-mail-MessagingMenu-tab:has(:text('Chats'))");
+    await click(".o-mail-NotificationItem:has(:text('Demo'))");
     await contains(".o-mail-Thread:has(:text('Demo'))");
     await contains(".o-mail-Thread:has(:text('This is the start of your direct chat with Demo'))");
-    await click(".o-mail-DiscussSidebarChannel-itemName:text('Mitchell Admin and Demo')");
+    await click(".o-mail-NotificationItem:has(:text('Mitchell Admin and Demo'))");
     await contains(".o-mail-Thread:has(:text('Mitchell Admin and Demo'))");
     await contains(
         ".o-mail-Thread:has(:text('This is the start of Mitchell Admin and Demo group'))"

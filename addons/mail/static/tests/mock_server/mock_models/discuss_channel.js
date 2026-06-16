@@ -425,12 +425,7 @@ export class DiscussChannel extends models.ServerModel {
                 }
                 const memberOfCurrentUser = this._find_or_create_member_for_self(channel.id);
                 if (memberOfCurrentUser) {
-                    const message_unread_counter = this.env[
-                        "discuss.channel.member"
-                    ]._compute_message_unread_counter([memberOfCurrentUser.id]);
-                    DiscussChannelMember.write([memberOfCurrentUser.id], {
-                        message_unread_counter,
-                    });
+                    this.env["discuss.channel.member"]._compute_message_unread_counter();
                     store.add(
                         DiscussChannelMember.browse(memberOfCurrentUser.id),
                         makeKwArgs({
@@ -735,7 +730,7 @@ export class DiscussChannel extends models.ServerModel {
         kwargs.message_type ||= "notification";
         const [channel] = this.browse(id);
         this.write([id], {
-            last_interest_dt: serializeDateTime(DateTime.now()),
+            // last_interest_dt: serializeDateTime(DateTime.now()),
         });
         if (kwargs.special_mentions?.includes("everyone")) {
             kwargs["partner_ids"] = DiscussChannelMember._filter([
