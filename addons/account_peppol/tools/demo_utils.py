@@ -84,12 +84,35 @@ def _mock_call_peppol_proxy(func, self, endpoint, params=None):
         'get_all_documents': _mock_get_all_documents,
         'get_document': _mock_get_document,
         'send_document': _mock_send_document,
+<<<<<<< 5d80a3bc9c624e892567facfac8352c63cf48d2e
         'ack': lambda _user: {},
+||||||| 4b0a9c3b3f245eea3a731133750f8083939ce405
+        'ack': lambda _user, _args, _kwargs: {},
+=======
+<<<<<<< 4b0a9c3b3f245eea3a731133750f8083939ce405
+        'ack': lambda _user, _args, _kwargs: {},
+>>>>>>> e7d0db546452879202de77f1aab03c63f1880ee3
         # service routes are not available in demo mode, mocked by safety
+<<<<<<< 5d80a3bc9c624e892567facfac8352c63cf48d2e
         'add_services': lambda _user: {},
         'get_services': lambda _user:  {'services': self.env['res.company']._peppol_supported_document_types()},
         'remove_services': lambda _user: {},
     }[endpoint](self)
+||||||| 4b0a9c3b3f245eea3a731133750f8083939ce405
+        'add_services': lambda _user, _args, _kwargs: {},
+        'get_services': lambda _user, _args, _kwargs:  {'services': self.env['res.company']._peppol_supported_document_types()},
+        'remove_services': lambda _user, _args, _kwargs: {},
+    }[endpoint](self, args, kwargs)
+=======
+||||||| 90ee4710064f39086150045ee3f82023eafb224f
+=======
+        'get_services': lambda _user, _args, _kwargs: {'services': []},
+>>>>>>> 43d5e5f6bfc1f86e99281b60df078ce47b5fe872
+        'add_services': lambda _user, _args, _kwargs: {},
+        'get_services': lambda _user, _args, _kwargs:  {'services': self.env['res.company']._peppol_supported_document_types()},
+        'remove_services': lambda _user, _args, _kwargs: {},
+    }[endpoint](self, args, kwargs)
+>>>>>>> e7d0db546452879202de77f1aab03c63f1880ee3
 
 
 def _mock_get_peppol_verification_state(func, self, *args, **kwargs):
