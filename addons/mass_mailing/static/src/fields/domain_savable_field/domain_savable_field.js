@@ -30,6 +30,7 @@ export class DomainSavableField extends DomainField {
         super.setup();
         this.actionService = useService("action");
         this.dialogService = useService("dialog");
+        this.notification = useService("notification");
         this.state = proxy({
             ...super.state,
             showSaveButton: this.getDomain() !== "[]",
@@ -46,7 +47,7 @@ export class DomainSavableField extends DomainField {
     _getActionContext() {
         return {
             ...this.props.context,
-            form_view_ref: "mass_mailing.mailing_filter_view_form_simplified_edit",
+            form_view_ref: "mass_mailing.mailing_filter_view_form_simplified_save",
             default_mailing_model_id: this.props.record.data[this.props.model_id]?.id,
             default_mailing_domain: this.getDomain(),
         };
@@ -54,8 +55,10 @@ export class DomainSavableField extends DomainField {
 
     /**
      * Open a simplified form view to save the crafted domain
-     * as a new dynamic list (mailing.filter), and set that list
-     * as a recipient (in mailing_filter_ids) in the given record.
+     * as a new dynamic list (mailing.filter).
+     * If `record._saveForLater` is true, the list is only saved
+     * and a notification is displayed, otherwise, the list is
+     * saved and applied to the parent record as its recipients.
      */
     async openSaveDynamicListDialog() {
         const record = this.props.record;
@@ -67,6 +70,10 @@ export class DomainSavableField extends DomainField {
             resModel: "mailing.filter",
             context: this._getActionContext(),
             onRecordSaved: (record) => {
+                if (record._saveForLater) {
+                    this.notification.add(_t("List created successfully!"), { type: "success" });
+                    return;
+                }
                 this.props.record.update({ mailing_filter_ids: [[4, record.resId]] });
             },
         });
