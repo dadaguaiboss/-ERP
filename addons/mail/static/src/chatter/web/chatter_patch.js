@@ -316,7 +316,7 @@ const chatterPatch = {
     },
 
     onActivityChanged(thread) {
-        this.load(thread, [...this.requestList, "messages"]);
+        this.load(thread, this.initialRequestList);
         if (this.props.hasParentReloadOnActivityChanged) {
             this.reloadParentView();
         }
