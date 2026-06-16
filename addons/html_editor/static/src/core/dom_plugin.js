@@ -540,32 +540,11 @@ export class DomPlugin extends Plugin {
                         isFirst ? " (and reference is not at start of block)" : ""
                     }`
                 );
-                const parent = reference.parentElement;
                 if (this.isBoundaryInsertionNodeMergeable(reference, currentNode)) {
                     this.processThrough("element_to_isolate_processors", currentNode, index === 0);
                     nodes = [...currentNode.childNodes]; // unwrap
                     console.log(`${actionIndex++}) mergeable => unwrap => ${printNodes(nodes)}`);
                     didUnwrap = true;
-                } else if (
-                    isOnly &&
-                    // I wanted to use !isUnremovable but that didn't work!
-                    !isEditionBoundary(parent, this.editable) &&
-                    isPhrasingContainer(closestBlock(lastLeaf(currentNode))) &&
-                    isEmptyBlock(parent)
-                ) {
-                    // Will have to be removed later.
-                    parent.before(this.document.createTextNode(""));
-                    const next = parent.previousSibling;
-                    // TODO: centralize the two places where we do that!
-                    console.log(
-                        `${actionIndex++}) inserting 1 before an empty block => remove the empty block (${printNode(
-                            parent
-                        )})`
-                    );
-                    parent.remove();
-                    console.log(`=> ref = ${printNode(next)}`);
-                    console.log(`dom: ${printNode(this.editable)}`);
-                    reference = next;
                 } else if (
                     isLast &&
                     insertedContent.length &&
@@ -721,6 +700,7 @@ export class DomPlugin extends Plugin {
         // TODO: properly remove any created empty element by reference.
         if (isShrunkBlock(reference)) {
             // We replace the block with the new one.
+            // TODO: centralize the two places where we do that!
             console.log(`reference is shrunk block => remove`);
             reference.remove();
         } else if (
