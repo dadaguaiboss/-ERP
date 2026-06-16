@@ -392,7 +392,11 @@ export class DomPlugin extends Plugin {
                 let node = nodes.shift();
                 // See if we can insert it there.
                 reference = this.adjustReferenceToNode(node, reference);
-                if (!this.canInsertNodeBefore(node, reference)) {
+                if (
+                    !this.canInsertNodeBefore(node, reference) &&
+                    this.dependencies.split.isSplittable(node) &&
+                    this.dependencies.split.isUnsplittable(reference.parentElement)
+                ) {
                     // Inline the content to insert.
                     // There will be more nodes to insert after this.
                     makeContentsInline(node);
