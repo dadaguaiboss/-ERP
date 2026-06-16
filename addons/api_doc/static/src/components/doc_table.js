@@ -1,5 +1,5 @@
-import { onWillRender, useExternalListener, useRef } from "@web/owl2/utils";
-import { Component, proxy } from "@odoo/owl";
+import { useExternalListener, useRef } from "@web/owl2/utils";
+import { Component, computed, proxy } from "@odoo/owl";
 import { localeCompare } from "@web/core/l10n/utils";
 
 export const TABLE_TYPES = {
@@ -16,6 +16,8 @@ export class DocTable extends Component {
         data: true,
     };
 
+    items = computed(() => this.computeItems());
+
     setup() {
         this.subTableRef = useRef("subTableRef");
         this.tooltipRef = useRef("tooltipRef");
@@ -29,10 +31,6 @@ export class DocTable extends Component {
         this.isHovering = false;
         this.hideTimeout = null;
         this.requestAnim = null;
-
-        onWillRender(() => {
-            this.items = this.computeItems();
-        });
 
         useExternalListener(window, "click", (event) => {
             if (
