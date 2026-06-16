@@ -321,6 +321,51 @@ class TestStockQuant(TestStockCommon):
         self.env['stock.quant']._update_available_quantity(self.productA, self.stock_location, -1.0)
         self.assertEqual(len(self.gather_relevant(self.productA, self.stock_location)), 0)
 
+    def test_to_date_consignment(self):
+        """ Check that computing past quantities with 'to_date' correctly ignores
+        consigned stock moves when checking company-owned stock.
+        """
+        self.env.user.group_ids += self.env.ref('stock.group_tracking_owner')
+
+        product = self.env['product.product'].create({
+            'name': 'Test Consignment Product',
+            'type': 'consu',
+            'is_storable': True,
+        })
+        owner = self.env['res.partner'].create({'name': 'Abigail Carter'})
+
+        stock_location = self.env.ref('stock.stock_location_stock')
+        supplier_location = self.env.ref('stock.stock_location_suppliers')
+
+        today = fields.Datetime.now()
+        yesterday = today - timedelta(days=1)
+
+        # Create Incoming Consignment Move (10 units)
+        move_in = self.env['stock.move'].create({
+            'product_id': product.id,
+            'product_uom_qty': 10.0,
+            'product_uom': product.uom_id.id,
+            'location_id': supplier_location.id,
+            'location_dest_id': stock_location.id,
+            'restrict_partner_id': owner.id,
+        })
+        move_in._action_confirm()
+        move_in.move_line_ids.quantity = 10.0
+        move_in.move_line_ids.owner_id = owner.id
+        move_in.picked = True
+        move_in._action_done()
+        move_in.write({'date': today})
+
+        # Trigger the Bug
+        product_past = product.with_context(to_date=yesterday, owners=False)
+        # Before the fix, this evaluated to -10.0 (0 - 10)
+        # After the fix, it cleanly evaluates to 0.0
+        self.assertEqual(
+            product_past.qty_available,
+            0.0,
+            "Company-owned past quantity should be 0.0, it must ignore consigned stock moves."
+        )
+
     def test_increase_reserved_quantity_1(self):
         """ Increase the reserved quantity of quantity x when there's a single quant in a given
         location which has an available quantity of x.
