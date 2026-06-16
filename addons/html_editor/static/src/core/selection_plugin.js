@@ -317,6 +317,7 @@ export class SelectionPlugin extends Plugin {
         this.resetStagedData();
         this.resetSelection();
         this.addGlobalDomListener("selectionchange", () => {
+            console.log("%cselection changed", "color: cyan");
             this.updateActiveSelection();
             const selection = this.document.getSelection();
             if (this.isSelectionInEditable(selection)) {
@@ -1084,6 +1085,7 @@ export class SelectionPlugin extends Plugin {
             return false;
         }
         if (this.delegateTo("fix_selection_on_editable_root_overrides", editableSelection)) {
+            console.warn("%cFixed the selection", "color: orange");
             return true;
         }
         // Revert the selection to the previous one
@@ -1097,6 +1099,7 @@ export class SelectionPlugin extends Plugin {
         }
         const { anchorNode, anchorOffset, focusNode, focusOffset } = this.previousActiveSelection;
         selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+        console.warn("%cFixed the selection", "color: orange");
         return true;
     }
 

@@ -322,14 +322,22 @@ export class DomPlugin extends Plugin {
                 // root.
                 lastPosition = getDeepestEditablePosition(...lastPosition);
             }
+            console.log(
+                "SETTING THE SELECTION to offset",
+                lastPosition[1],
+                "of",
+                printNode(lastPosition[0])
+            );
             const currentSelection = this.document.getSelection();
             if (
                 currentSelection.anchorNode === lastPosition[0] &&
                 currentSelection.anchorOffset === lastPosition[1]
             ) {
                 // Ensure selectionchange.
+                console.log("removing ranges first");
                 currentSelection.removeAllRanges();
             }
+            console.log("dom before setSelection:", printNode(this.editable));
             this.dependencies.selection.setSelection(
                 { anchorNode: lastPosition[0], anchorOffset: lastPosition[1] },
                 { normalize: false }
