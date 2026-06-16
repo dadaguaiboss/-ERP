@@ -18,7 +18,12 @@ class ResConfigSettings(models.TransientModel):
     account_peppol_phone_number = fields.Char(related='company_id.account_peppol_phone_number', readonly=False)
     account_peppol_proxy_state = fields.Selection(related='company_id.account_peppol_proxy_state', readonly=False)
     account_peppol_purchase_journal_id = fields.Many2one(related='company_id.peppol_purchase_journal_id', readonly=False)
+<<<<<<< 4b0a9c3b3f245eea3a731133750f8083939ce405
     peppol_external_provider = fields.Char(related='company_id.peppol_external_provider', readonly=False)
+||||||| 90ee4710064f39086150045ee3f82023eafb224f
+=======
+    peppol_purchase_journal_required = fields.Boolean(compute='_compute_peppol_purchase_journal_required')
+>>>>>>> 43d5e5f6bfc1f86e99281b60df078ce47b5fe872
     peppol_use_parent_company = fields.Boolean(compute='_compute_peppol_use_parent_company')
     peppol_parent_company_name = fields.Char(compute='_compute_peppol_use_parent_company')
     account_is_token_out_of_sync = fields.Boolean(related='account_peppol_edi_user.is_token_out_of_sync', readonly=False)
@@ -102,6 +107,11 @@ class ResConfigSettings(models.TransientModel):
                 endpoint=record.account_peppol_edi_user._get_peppol_proxy_endpoint('1/update_user'),
                 params=params,
             )
+
+    @api.depends('account_peppol_proxy_state')
+    def _compute_peppol_purchase_journal_required(self):
+        for config in self:
+            config.peppol_purchase_journal_required = config.account_peppol_proxy_state in ('smp_registration', 'receiver')
 
     # -------------------------------------------------------------------------
     # BUSINESS ACTIONS

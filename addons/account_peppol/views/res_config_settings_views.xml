@@ -61,6 +61,108 @@
                                     type="object"
                                     class="btn-primary me-1"/>
                         </div>
+<<<<<<< 4b0a9c3b3f245eea3a731133750f8083939ce405
+||||||| 90ee4710064f39086150045ee3f82023eafb224f
+
+                        <!-- The participant registered as a sender: display register as a receiver button, email, migration key field -->
+                        <div class="row" invisible="peppol_use_parent_company or account_peppol_proxy_state not in ('sender', 'smp_registration', 'receiver')">
+                            <label string="Primary contact email"
+                                   for="account_peppol_contact_email"
+                                   class="col-lg-3 o_light_label"/>
+                            <field name="account_peppol_contact_email" required="account_peppol_proxy_state in ('sender', 'smp_registration', 'receiver')"/>
+                        </div>
+
+                        <!-- The participant is waiting to be registered on the SMP -->
+                        <div invisible="peppol_use_parent_company or account_peppol_proxy_state not in ('smp_registration', 'receiver')">
+                            <div class="row">
+                                <label string="Incoming Invoices Journal"
+                                       for="account_peppol_purchase_journal_id"
+                                       class="col-lg-3 o_light_label"/>
+                                <field name="account_peppol_purchase_journal_id"
+                                       required="account_peppol_proxy_state in ('smp_registration', 'receiver')"/>
+                            </div>
+                            <div invisible="account_peppol_proxy_state != 'smp_registration'">
+                                <p class="mt-4">
+                                    Your registration should be activated within a day.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mt-4"
+                             invisible="peppol_use_parent_company or account_peppol_proxy_state != 'receiver'"
+                             groups="base.group_no_one">
+                            <div invisible="not account_peppol_migration_key">
+                                Your migration key is:
+                                <field name="account_peppol_migration_key"
+                                       nolabel="1"
+                                       readonly="account_peppol_proxy_state == 'receiver' and account_peppol_migration_key"/>
+                            </div>
+                        </div>
+
+                        <!-- All action buttons -->
+                        <div invisible="peppol_use_parent_company or account_peppol_proxy_state != 'receiver' or account_peppol_edi_mode == 'demo'">
+                            <!-- Note: Deprecated; the button is permanently invisible. -->
+                            <!-- Disabling services can lead to complicance issues and is not necessary -->
+                            <!-- since all existing services should just work. -->
+                            <button string="Configure Peppol Services"
+                                    name="button_account_peppol_configure_services"
+                                    type="object"
+                                    class="btn-link mt-3 mb-3"
+                                    icon="oi-arrow-right"
+                                    invisible="1"/>
+                        </div>
+
+=======
+
+                        <!-- The participant registered as a sender: display register as a receiver button, email, migration key field -->
+                        <div class="row" invisible="peppol_use_parent_company or account_peppol_proxy_state not in ('sender', 'smp_registration', 'receiver')">
+                            <label string="Primary contact email"
+                                   for="account_peppol_contact_email"
+                                   class="col-lg-3 o_light_label"/>
+                            <field name="account_peppol_contact_email" required="account_peppol_proxy_state in ('sender', 'smp_registration', 'receiver')"/>
+                        </div>
+
+                        <!-- The participant is waiting to be registered on the SMP -->
+                        <div invisible="peppol_use_parent_company or account_peppol_proxy_state not in ('smp_registration', 'receiver')">
+                            <div class="row">
+                                <label string="Incoming Invoices Journal"
+                                       for="account_peppol_purchase_journal_id"
+                                       class="col-lg-3 o_light_label"/>
+                                <field name="account_peppol_purchase_journal_id"
+                                       required="peppol_purchase_journal_required"/>
+                            </div>
+                            <div invisible="account_peppol_proxy_state != 'smp_registration'">
+                                <p class="mt-4">
+                                    Your registration should be activated within a day.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mt-4"
+                             invisible="peppol_use_parent_company or account_peppol_proxy_state != 'receiver'"
+                             groups="base.group_no_one">
+                            <div invisible="not account_peppol_migration_key">
+                                Your migration key is:
+                                <field name="account_peppol_migration_key"
+                                       nolabel="1"
+                                       readonly="account_peppol_proxy_state == 'receiver' and account_peppol_migration_key"/>
+                            </div>
+                        </div>
+
+                        <!-- All action buttons -->
+                        <div invisible="peppol_use_parent_company or account_peppol_proxy_state != 'receiver' or account_peppol_edi_mode == 'demo'">
+                            <!-- Note: Deprecated; the button is permanently invisible. -->
+                            <!-- Disabling services can lead to complicance issues and is not necessary -->
+                            <!-- since all existing services should just work. -->
+                            <button string="Configure Peppol Services"
+                                    name="button_account_peppol_configure_services"
+                                    type="object"
+                                    class="btn-link mt-3 mb-3"
+                                    icon="oi-arrow-right"
+                                    invisible="1"/>
+                        </div>
+
+>>>>>>> 43d5e5f6bfc1f86e99281b60df078ce47b5fe872
                         <div class="d-flex gap-1 action_buttons" colspan="3">
                             <!-- Not yet registered on Peppol -->
                             <div invisible="peppol_use_parent_company or account_peppol_proxy_state != 'not_registered'">
