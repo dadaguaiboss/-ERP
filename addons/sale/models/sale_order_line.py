@@ -1231,6 +1231,8 @@ class SaleOrderLine(models.Model):
     def _compute_amount_to_invoice_at_date(self):
         for line in self:
             line.amount_to_invoice_at_date = (line.qty_delivered_at_date - line.qty_invoiced_at_date) * line._get_gross_price_unit()
+            if line.product_uom_id.id != line.product_id.uom_id.id:
+                line.amount_to_invoice_at_date *= line.product_uom_id.factor / line.product_id.uom_id.factor
 
     @api.depends('order_id.partner_id', 'product_id')
     def _compute_analytic_distribution(self):

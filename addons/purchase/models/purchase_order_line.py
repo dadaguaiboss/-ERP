@@ -282,6 +282,8 @@ class PurchaseOrderLine(models.Model):
     def _compute_amount_to_invoice_at_date(self):
         for line in self:
             line.amount_to_invoice_at_date = (line.qty_received_at_date - line.qty_invoiced_at_date) * line._get_gross_price_unit()
+            if line.product_uom_id.id != line.product_id.uom_id.id:
+                line.amount_to_invoice_at_date *= line.product_uom_id.factor / line.product_id.uom_id.factor
 
     @api.model_create_multi
     def create(self, vals_list):
