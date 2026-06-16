@@ -1,4 +1,4 @@
-import { Component, onMounted, onWillDestroy, useRef } from "@odoo/owl";
+import { Component, onMounted, onWillDestroy, onWillUnmount, useRef } from "@odoo/owl";
 import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 import { OVERLAY_SYMBOL } from "@web/core/overlay/overlay_container";
 import { usePosition } from "@web/core/position/position_hook";
@@ -45,24 +45,7 @@ function useClickAway(callback) {
     useEarlyExternalListener(window, "pointerdown", pointerDownHandler, { capture: true });
     useEarlyExternalListener(window, "blur", blurHandler, { capture: true });
     useEarlyExternalListener(window, "popstate", navigationHandler, { capture: true });
-    if (preventIframeSelection) {
-        for (const iframeEl of document.querySelectorAll("iframe")) {
-            useEarlyExternalListener(
-                iframeEl.contentWindow,
-                "pointerdown",
-                (ev) => {
-                    // Do not start a text selection in an iframe while the popover is opened.
-                    ev.preventDefault();
-                    callback(iframeEl);
-                },
-                { capture: true, once: true }
-            );
-        }
-    }
 }
-
-// TODO In master use a parameter
-let preventIframeSelection = false;
 
 const POPOVERS = new WeakMap();
 /**
@@ -105,6 +88,10 @@ export class Popover extends Component {
         },
         close: { type: Function },
 
+        // Life-cycle
+        onMounted: { type: Function, optional: true },
+        onWillUnmount: { type: Function, optional: true },
+
         // Styling and semantical props
         animation: { optional: true, type: Boolean },
         arrow: { optional: true, type: Boolean },
@@ -132,7 +119,6 @@ export class Popover extends Component {
         closeOnClickAway: { optional: true, type: Function },
         closeOnEscape: { optional: true, type: Boolean },
         setActiveElement: { optional: true, type: Boolean },
-        preventIframeSelection: { optional: true, type: Boolean },
 
         // Technical props
         ref: { optional: true, type: Function },
@@ -162,11 +148,14 @@ export class Popover extends Component {
         onMounted(() => {
             POPOVERS.set(this.props.target, this.popoverRef.el);
             resizeObserver.observe(this.popoverRef.el);
+            this.props.onMounted?.(this);
         });
+        if (this.props.onWillUnmount) {
+            onWillUnmount(() => this.props.onWillUnmount(this));
+        }
         onWillDestroy(() => POPOVERS.delete(this.props.target));
 
         if (this.props.target.isConnected) {
-            preventIframeSelection = this.props.preventIframeSelection;
             useClickAway(this.onClickAway.bind(this));
 
             if (this.props.closeOnEscape) {

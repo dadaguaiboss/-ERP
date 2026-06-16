@@ -326,7 +326,30 @@ export function useColorPicker(refName, props, options = {}) {
             onCloseCallback();
             onClose();
         };
-        options.preventIframeSelection = true;
+        const listeners = [];
+        const useEarlyExternalListener = (target, eventName, handler, eventParams) => {
+            target.addEventListener(eventName, handler, eventParams);
+            listeners.push([target, eventName, handler, eventParams]);
+        };
+        options.onMounted = (popover) => {
+            for (const iframeEl of document.querySelectorAll("iframe")) {
+                useEarlyExternalListener(
+                    iframeEl.contentWindow,
+                    "pointerdown",
+                    (ev) => {
+                        // Do not start a text selection in an iframe while the popover is opened.
+                        ev.preventDefault();
+                        popover.onClickAway(iframeEl);
+                    },
+                    { capture: true, once: true }
+                );
+            }
+        };
+        options.onWillUnmount = () => {
+            for (const [target, eventName, handler, eventParams] of listeners) {
+                target.removeEventListener(eventName, handler, eventParams);
+            }
+        };
     }
 
     const colorPicker = usePopover(ColorPicker, options);
