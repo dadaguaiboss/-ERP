@@ -26,6 +26,7 @@
                             <div invisible="account_peppol_proxy_state != 'smp_registration'">
                                 Your registration should be activated within a day.
                             </div>
+<<<<<<< a16c780524febb5bfb65e379dedac73b019d7f23
                         </div>
                         <div class="row mt-1"
                             invisible="peppol_use_parent_company or account_peppol_proxy_state == 'not_registered'">
@@ -41,6 +42,25 @@
                                 <span class="o_form_label">
                                     <label string="Peppol Participation Role" for="peppol_participation_role"/>
                                 </span>
+||||||| 0ffa25e52880a488a04f2abf37c00bbcb26d03a7
+                            <div invisible="account_peppol_proxy_state not in ('smp_registration', 'receiver')" class="mt-4">
+                                <div class="row" name="peppol_journal_config">
+                                    <label string="Incoming Invoices Journal"
+                                           for="account_peppol_purchase_journal_id"
+                                           class="col-lg-3"/>
+                                    <field name="account_peppol_purchase_journal_id"
+                                           required="account_peppol_proxy_state in ('smp_registration', 'receiver')"/>
+                                </div>
+=======
+                            <div invisible="account_peppol_proxy_state not in ('smp_registration', 'receiver')" class="mt-4">
+                                <div class="row" name="peppol_journal_config">
+                                    <label string="Incoming Invoices Journal"
+                                           for="account_peppol_purchase_journal_id"
+                                           class="col-lg-3"/>
+                                    <field name="account_peppol_purchase_journal_id"
+                                           required="peppol_purchase_journal_required"/>
+                                </div>
+>>>>>>> 410799377a623db6c4238f8b732e999feedd1319
                             </div>
                             <field name="peppol_participation_role" widget="radio"/>
                         </div>
