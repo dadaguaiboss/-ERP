@@ -3,6 +3,7 @@
 import itertools
 from collections import defaultdict
 from datetime import datetime, time, timedelta, UTC
+from itertools import pairwise
 from zoneinfo import ZoneInfo
 
 from odoo import api, fields, models, _, SUPERUSER_ID
@@ -20,7 +21,7 @@ class IntervalPayload:
     when merging intervals, the __or__ operator of the payload is used to determine which one has priority (i.e., which work entry type should be chosen in case of overlap).
     """
 
-    __slots__ = ('work_entry_type', 'record', 'all_records')
+    __slots__ = ('all_records', 'record', 'work_entry_type')
 
     def __init__(self, work_entry_type, record=None):
         self.work_entry_type = work_entry_type
@@ -82,7 +83,7 @@ class HrVersion(models.Model):
             return []
         times = sorted({t for s, e, _ in intervals_list for t in (s, e)})
         result = []
-        for t0, t1 in zip(times, times[1:]):
+        for t0, t1 in pairwise(times):
             active = None
             for start, end, payload in intervals_list:
                 if start <= t0 and t1 <= end:
@@ -242,7 +243,6 @@ class HrVersion(models.Model):
                 static_attendances = calendar._attendance_intervals_batch(
                     start_dt, end_dt, resources_per_tz=resources_per_tz)[resource.id]
                 real_leaves = leaves & static_attendances
-
 
             absence_attendances = Intervals([
                 (s, e, IntervalPayload(rca.work_entry_type_id[:1], rca))
