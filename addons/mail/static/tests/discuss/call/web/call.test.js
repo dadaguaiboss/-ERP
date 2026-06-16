@@ -1,3 +1,5 @@
+import { waitUntilSubscribe } from "@bus/../tests/bus_test_helpers";
+
 import {
     click,
     contains,
@@ -79,9 +81,13 @@ test("Can push-to-talk", async () => {
         },
     });
     freezeTime();
-    await start();
+    // Time is frozen, so the subscription cannot complete during start(); it
+    // happens once the debounced channel update is flushed by advanceTime().
+    await start({ waitUntilSubscribe: false });
     await openDiscuss(channelId);
+    const subscribed = waitUntilSubscribe();
     await advanceTime(1000);
+    await subscribed;
     await click("[title='Start Call']");
     await advanceTime(1000);
     await contains(".o-discuss-Call");

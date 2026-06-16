@@ -23,7 +23,12 @@ beforeEach(freezeTime);
 describe.current.tags("headless");
 
 test("update presence if IM status changes to offline while this device is online", async () => {
-    mockService("bus_service", { send: (type) => expect.step(type) });
+    mockService("bus_service", {
+        send(type) {
+            expect.step(type);
+            return super.send(...arguments);
+        },
+    });
     const pyEnv = await startServer();
     pyEnv["res.users"].write(serverState.userId, { im_status: "online" });
     await start();
@@ -33,7 +38,12 @@ test("update presence if IM status changes to offline while this device is onlin
 });
 
 test("update presence if IM status changes to away while this device is online", async () => {
-    mockService("bus_service", { send: (type) => expect.step(type) });
+    mockService("bus_service", {
+        send(type) {
+            expect.step(type);
+            return super.send(...arguments);
+        },
+    });
     localStorage.setItem("presence.lastPresence", Date.now());
     const pyEnv = await startServer();
     pyEnv["res.users"].write(serverState.userId, { im_status: "online" });
@@ -44,7 +54,12 @@ test("update presence if IM status changes to away while this device is online",
 });
 
 test("do not update presence if IM status changes to away while this device is away", async () => {
-    mockService("bus_service", { send: (type) => expect.step(type) });
+    mockService("bus_service", {
+        send(type) {
+            expect.step(type);
+            return super.send(...arguments);
+        },
+    });
     localStorage.setItem("presence.lastPresence", Date.now() - AWAY_DELAY);
     const pyEnv = await startServer();
     pyEnv["res.users"].write(serverState.userId, { im_status: "away" });
@@ -55,7 +70,12 @@ test("do not update presence if IM status changes to away while this device is a
 });
 
 test("do not update presence if other user's IM status changes to away", async () => {
-    mockService("bus_service", { send: (type) => expect.step(type) });
+    mockService("bus_service", {
+        send(type) {
+            expect.step(type);
+            return super.send(...arguments);
+        },
+    });
     localStorage.setItem("presence.lastPresence", Date.now());
     const pyEnv = await startServer();
     const bobPartnerId = pyEnv["res.partner"].create({ name: "bob" });
@@ -68,10 +88,11 @@ test("do not update presence if other user's IM status changes to away", async (
 
 test("update presence when user comes back from away", async () => {
     mockService("bus_service", {
-        send: (type, payload) => {
+        send(type, payload) {
             if (type === "update_presence") {
                 expect.step(payload.inactivity_period);
             }
+            return super.send(...arguments);
         },
     });
     localStorage.setItem("presence.lastPresence", Date.now() - AWAY_DELAY);
@@ -85,10 +106,11 @@ test("update presence when user comes back from away", async () => {
 
 test("update presence when user status changes to away", async () => {
     mockService("bus_service", {
-        send: (type, payload) => {
+        send(type, payload) {
             if (type === "update_presence") {
                 expect.step(payload.inactivity_period);
             }
+            return super.send(...arguments);
         },
     });
     localStorage.setItem("presence.lastPresence", Date.now());
