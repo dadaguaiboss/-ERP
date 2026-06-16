@@ -531,12 +531,11 @@ export class DomPlugin extends Plugin {
             reference = this.getInsertionReference(reference);
             console.log(`${actionIndex++}) ref = ${printNode(reference)}`);
             let didUnwrap = false;
-            const isOnly = numberToInsert === 1;
             const isLast = index === numberToInsert - 1;
             const isFirst = index === 0;
-            if (isOnly || isLast || (isFirst && !this.oldIsAtStartOfBlock(reference))) {
+            if (isLast || (isFirst && !this.oldIsAtStartOfBlock(reference))) {
                 console.log(
-                    `is ${isOnly ? "only" : isLast ? "last" : "first"} node to insert${
+                    `is ${isLast ? "last" : "first"} node to insert${
                         isFirst ? " (and reference is not at start of block)" : ""
                     }`
                 );
