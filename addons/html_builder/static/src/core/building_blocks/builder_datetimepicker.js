@@ -21,6 +21,7 @@ export class BuilderDateTimePicker extends Component {
         type: { type: [{ value: "date" }, { value: "datetime" }], optional: true },
         format: { type: String, optional: true },
         acceptEmptyDate: { type: Boolean, optional: true },
+        defaultValue: { type: DateTime, optional: true },
     };
     static defaultProps = {
         type: "datetime",
@@ -33,7 +34,7 @@ export class BuilderDateTimePicker extends Component {
 
     setup() {
         useBuilderComponent();
-        this.defaultValue = DateTime.now().toUnixInteger().toString();
+        this.defaultValue = (this.props.defaultValue ?? DateTime.now()).toUnixInteger().toString();
         const { state, commit, preview } = useInputBuilderComponent({
             id: this.props.id,
             defaultValue: this.props.acceptEmptyDate ? undefined : this.defaultValue,
