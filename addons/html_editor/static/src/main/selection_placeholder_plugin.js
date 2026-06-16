@@ -185,6 +185,7 @@ export class SelectionPlaceholderPlugin extends Plugin {
      * @param {Element} placeholder
      */
     persistPlaceholder(placeholder) {
+        console.warn("persisted a placeholder");
         placeholder.removeAttribute(PLACEHOLDER_ATTRIBUTE);
         this.cleanBlinker(placeholder);
         placeholder.removeAttribute("style");

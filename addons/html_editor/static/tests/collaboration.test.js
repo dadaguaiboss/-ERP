@@ -802,9 +802,18 @@ describe("Collaboration with embedded components", () => {
         );
         validateSameHistory(peerInfos);
         cleanHints(e2);
+        // The selection placeholder was added when we committed, but the
+        // selection is not yet updated because it requires us to wait for the
+        // `selectionchange` event to resolve.
         expect(getContent(e2.editable, { sortAttrs: true })).toBe(
-            `<p data-selection-placeholder=""><br></p><div contenteditable="false" data-embedded="counter" data-oe-protected="true"></div><p>[]<br></p>`
+            `<p data-selection-placeholder=""><br></p><div contenteditable="false" data-embedded="counter" data-oe-protected="true"></div>[]<p data-selection-placeholder=""><br></p>`
         );
+        // Waiting to correct the selection.
+        await animationFrame();
+        // Waiting to persist the placeholder.
+        // TODO AGE: this is probably a question of order of selectionchange
+        // event resolution: persisting the placeholder should happen after
+        // fixing the selection.
         await animationFrame();
         cleanHints(e1);
         cleanHints(e2);
