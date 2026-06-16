@@ -348,10 +348,12 @@ async function canEditMessageCommentInChatter({ isMacOS = false } = {}) {
     await contains(".o-mail-Message-content:text('edited again (edited)')");
 }
 
+test.tags("focus required");
 test("Can edit message comment in chatter", async () => {
     await canEditMessageCommentInChatter();
 });
 
+test.tags("focus required");
 test("Can edit message comment in chatter (MacOS)", async () => {
     await canEditMessageCommentInChatter({ isMacOS: true });
 });
@@ -401,6 +403,7 @@ test("Reply to inbox message with full composer shows a notification", async () 
     await expect.waitForSteps(["notification"]); // only notif from 'Send', not 'Discard'
 });
 
+test.tags("focus required");
 test("Basic list of edit message actions in chatter", async () => {
     const pyEnv = await startServer();
     const partnerId = pyEnv["res.partner"].create({ name: "TestPartner" });
@@ -1885,7 +1888,7 @@ test("Channel should be opened after clicking on its mention", async () => {
     await click(".o-mail-Composer-send:enabled");
     await click(".o_channel_redirect");
     await contains(".o-mail-ChatWindow .o-mail-Thread");
-    await contains(".o-mail-ChatWindow:text('my-channel')");
+    await contains(".o-mail-ChatWindow:has(:text('my-channel'))");
 });
 
 test("delete all attachments of message without content should mark message as deleted", async () => {
