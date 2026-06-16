@@ -254,7 +254,8 @@ class MailingContact(models.Model):
 
     def action_view_received(self):
         domain = Domain.AND([Domain('model', '=', 'mailing.contact'), Domain('res_id', 'in', self.ids)])
-        return self.env['mailing.trace']._action_view_mailing_statistics_filtered(domain, 'delivered', additional_context={'search_default_filter_delivered': 1})
+        return self.env['mailing.trace']._action_view_mailing_statistics_filtered(domain, 'delivered',
+            additional_context={'search_default_filter_delivered': 1, 'search_default_group_sent_date': 1})
 
     def action_view_opened(self):
         domain = Domain.AND([Domain('model', '=', 'mailing.contact'), Domain('res_id', 'in', self.ids)])

@@ -17,7 +17,7 @@ class MailingFilter(models.Model):
 
     # override create_uid field to display default value while creating filter from 'Configuration' menus
     create_uid = fields.Many2one('res.users', 'Saved by', index=True, readonly=True, default=lambda self: self.env.user)
-    name = fields.Char(string='Filter Name', required=True)
+    name = fields.Char(string='List Name', required=True)
     active = fields.Boolean(default=True)
     color = fields.Integer(string='Color', default=0)
     mailing_domain = fields.Char(string='Filter Domain', required=True, default="[]")
@@ -102,3 +102,13 @@ class MailingFilter(models.Model):
         if self.copy():
             return {'type': 'ir.actions.client', 'tag': 'soft_reload'}
         return False
+
+    def action_edit_list(self):
+        self.ensure_one()
+        return {
+            "view_mode": "form",
+            "res_model": "mailing.filter",
+            "type": "ir.actions.act_window",
+            "res_id": self.id,
+            "target": "new"
+        }

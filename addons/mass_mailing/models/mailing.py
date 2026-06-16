@@ -469,7 +469,7 @@ class MailingMailing(models.Model):
         self.mailing_on_mailing_list = False
         self.filtered(lambda m: m.mailing_model_id == mailing_list_model_id).mailing_on_mailing_list = True
 
-    @api.depends('mailing_model_id', 'contact_list_ids', 'mailing_type', 'mailing_filter_ids')
+    @api.depends('mailing_model_id', 'contact_list_ids', 'mailing_type', 'mailing_filter_ids', 'mailing_filter_ids.mailing_domain')
     def _compute_mailing_domain(self):
         for mailing in self:
             if not mailing.mailing_model_id:
