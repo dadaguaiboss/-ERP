@@ -574,11 +574,14 @@ export class DomPlugin extends Plugin {
                 ) {
                     // todo: use previousLeaf...
                     elementToRemove = isEmptyBlock(startRef) && startRef;
-                    reference = insertedContent.at(-1).nextSibling;
-                    if (reference.nodeType !== Node.TEXT_NODE || reference.length) {
+                    const lastInserted = insertedContent.at(-1);
+                    const next = lastInserted.nextSibling;
+                    if (next && next.nodeType === Node.TEXT_NODE && !next.length) {
+                        reference = next;
+                    } else {
                         // Will have to be removed later.
-                        reference.after(this.document.createTextNode(""));
-                        reference = reference.nextSibling;
+                        lastInserted.after(this.document.createTextNode(""));
+                        reference = lastInserted.nextSibling;
                     }
                     console.log(
                         "last element to insert, ref has children and node is not text => move ref to after last inserted"
