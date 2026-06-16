@@ -48,6 +48,12 @@ DEFAULT_CDN_FILTERS = [
 
 DEFAULT_WEBSITE_ENDPOINT = 'https://website.api.odoo.com'
 DEFAULT_OLG_ENDPOINT = 'https://olg.api.odoo.com'
+CONFIGURATOR_WEBSITE_TYPE_MODULES = {
+    'ecommerce': 'website_sale',
+    'blog': 'website_blog',
+    'event': 'website_event',
+    'elearning': 'website_slides',
+}
 
 DEFAULT_BLOCKED_THIRD_PARTY_DOMAINS = '\n'.join([  # noqa: FLY002
     'youtu.be', 'youtube.com', 'youtube-nocookie.com',
@@ -653,7 +659,7 @@ class Website(models.CachedModel):
             if (manifest := get_manifest(theme_name))
         }
         theme_catalog = {
-            theme_name: manifest.get('summary', '')
+            theme_name: manifest.get('description', '')
             for theme_name, manifest in manifests.items()
         }
 
@@ -696,7 +702,7 @@ class Website(models.CachedModel):
             return []
         try:
             catalog_desc = "\n".join(
-                f"- {name}: {summary}" for name, summary in theme_catalog.items() if summary
+                f"- {name}: {description}" for name, description in theme_catalog.items() if description
             )
             prompt = (
                 f"I'm building {website_type or 'a'} website for a {industry_name} business "
@@ -840,6 +846,13 @@ class Website(models.CachedModel):
                     view_id.with_context(website_id=website.id).write({'arch_db': etree.tostring(el)})
             except ValueError as e:
                 logger.warning(e)
+
+        website_type = kwargs.get('website_type') or ''
+        module_name = CONFIGURATOR_WEBSITE_TYPE_MODULES.get(website_type.lower())
+        if module_name:
+            module = self.env['ir.module.module'].search([('name', '=', module_name)], limit=1)
+            if module and module.state != 'installed':
+                module.button_immediate_install()
 
         # Extension hook: allows installed modules to perform additional setup
         # steps on the generated website.
