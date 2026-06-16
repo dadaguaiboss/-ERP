@@ -618,7 +618,10 @@ export class SearchBar extends Component {
     //---------------------------------------------------------------------
 
     onFacetLabelClick(facet) {
-        this.env.searchModel.spawnCustomFilterDialog(true, facet.domain, facet.groupId);
+        if (facet.type === "relative") {
+            return;
+        }
+        this.env.searchModel.spawnCustomFilterDialog(false, facet.domain, facet.groupId);
     }
 
     /**
