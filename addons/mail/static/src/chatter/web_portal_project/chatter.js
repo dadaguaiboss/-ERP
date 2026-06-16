@@ -3,25 +3,28 @@ import { Composer } from "@mail/core/common/composer";
 import { Thread } from "@mail/core/common/thread";
 import { useMessageScrolling } from "@mail/utils/common/hooks";
 
-import { Component, onMounted, onWillUpdateProps, proxy, signal, types } from "@odoo/owl";
+import { Component, onMounted, onWillUpdateProps, props, proxy, signal, types } from "@odoo/owl";
 
 import { _t } from "@web/core/l10n/translation";
 import { router } from "@web/core/browser/router";
 import { useService } from "@web/core/utils/hooks";
 import { useThrottleForAnimation } from "@web/core/utils/timing";
 
-/**
- * @typedef {Object} Props
- * @extends {Component<Props, Env>}
- */
 export class Chatter extends Component {
     static template = "mail.Chatter";
     static components = { Thread, Composer };
-    static props = ["composer?", "threadId?", "threadModel", "twoColumns?"];
-    static defaultProps = { composer: true, threadId: false, twoColumns: false };
 
     setup() {
         this.store = useService("mail.store");
+        this.props = props(
+            {
+                "composer?": types.boolean(),
+                "threadId?": types.or([types.number(), types.literal(false)]),
+                threadModel: types.string(),
+                "twoColumns?": types.boolean(),
+            },
+            { composer: true, threadId: false, twoColumns: false }
+        );
         this.state = proxy({
             jumpThreadPresent: 0,
             /** @type {import("models").Thread} */

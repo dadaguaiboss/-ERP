@@ -8,12 +8,13 @@ import { FollowerList } from "@mail/core/web/follower_list";
 import { assignGetter, isDragSourceExternalFile } from "@mail/utils/common/misc";
 import { useAttachmentUploader } from "@mail/core/common/attachment_uploader_hook";
 import { useCustomDropzone } from "@web/core/dropzone/dropzone_hook";
-import { useHover } from "@mail/utils/common/hooks";
+import { useHover, useOnChange } from "@mail/utils/common/hooks";
 import { MailAttachmentDropzone } from "@mail/core/common/mail_attachment_dropzone";
 import { SearchMessageInput } from "@mail/core/common/search_message_input";
 import { SearchMessageResult } from "@mail/core/common/search_message_result";
 import { KeepLast } from "@web/core/utils/concurrency";
-import { status } from "@odoo/owl";
+import { props, status, types } from "@odoo/owl";
+import { Record } from "@web/model/relational_model/record";
 
 import { _t } from "@web/core/l10n/translation";
 import { browser } from "@web/core/browser/browser";
@@ -25,7 +26,6 @@ import { useService } from "@web/core/utils/hooks";
 import { useMessageSearch } from "@mail/core/common/message_search_hook";
 import { usePopoutAttachment } from "@mail/core/common/attachment_view";
 import { rpc } from "@web/core/network/rpc";
-import { useRecordObserver } from "@web/model/relational_model/utils";
 
 export const DELAY_FOR_SPINNER = 1000;
 
@@ -41,33 +41,6 @@ Object.assign(Chatter.components, {
     SearchMessageResult,
 });
 
-Chatter.props.push(
-    "close?",
-    "has_activities?",
-    "hasAttachmentPreview?",
-    "hasParentReloadOnActivityChanged?",
-    "hasParentReloadOnAttachmentsChanged?",
-    "hasParentReloadOnFollowersUpdate?",
-    "hasParentReloadOnMessagePosted?",
-    "isAttachmentBoxVisibleInitially?",
-    "isChatterAside?",
-    "isInFormSheetBg?",
-    "saveRecord?",
-    "record?"
-);
-
-Object.assign(Chatter.defaultProps, {
-    has_activities: true,
-    hasAttachmentPreview: false,
-    hasParentReloadOnActivityChanged: false,
-    hasParentReloadOnAttachmentsChanged: false,
-    hasParentReloadOnFollowersUpdate: false,
-    hasParentReloadOnMessagePosted: false,
-    isAttachmentBoxVisibleInitially: false,
-    isChatterAside: false,
-    isInFormSheetBg: true,
-});
-
 /**
  * @type {import("@mail/chatter/web_portal_project/chatter").Chatter }
  * @typedef {Object} Props
@@ -76,13 +49,50 @@ Object.assign(Chatter.defaultProps, {
 const chatterPatch = {
     setup() {
         super.setup(...arguments);
+        this.webChatterProps = props(
+            {
+                "close?": types.function([]),
+                "has_activities?": types.boolean(),
+                "hasAttachmentPreview?": types.boolean(),
+                "hasParentReloadOnActivityChanged?": types.boolean(),
+                "hasParentReloadOnAttachmentsChanged?": types.boolean(),
+                "hasParentReloadOnFollowersUpdate?": types.boolean(),
+                "hasParentReloadOnMessagePosted?": types.boolean(),
+                "isAttachmentBoxVisibleInitially?": types.boolean(),
+                "isChatterAside?": types.boolean(),
+                "isInFormSheetBg?": types.boolean(),
+                "record?": types.instanceOf(Record),
+                "saveRecord?": types.function([]),
+            },
+            {
+                has_activities: true,
+                hasAttachmentPreview: false,
+                hasParentReloadOnActivityChanged: false,
+                hasParentReloadOnAttachmentsChanged: false,
+                hasParentReloadOnFollowersUpdate: false,
+                hasParentReloadOnMessagePosted: false,
+                isAttachmentBoxVisibleInitially: false,
+                isChatterAside: false,
+                isInFormSheetBg: true,
+            }
+        );
         this.orm = useService("orm");
         this.keepLastSuggestedRecipientsUpdate = new KeepLast();
-        useRecordObserver((record) => this.updateRecipients(record));
+        useOnChange(
+            () => {
+                const record = this.webChatterProps.record;
+                // Track the record identity + all of its field changes.
+                if (record?.data) {
+                    Object.keys(record.data).forEach((field) => record.data[field]);
+                }
+                return [record];
+            },
+            (record) => this.updateRecipients(record)
+        );
         this.attachmentPopout = usePopoutAttachment();
         Object.assign(this.state, {
             composerType: false,
-            isAttachmentBoxOpened: this.props.isAttachmentBoxVisibleInitially,
+            isAttachmentBoxOpened: this.webChatterProps.isAttachmentBoxVisibleInitially,
             isSearchOpen: false,
             showActivities: true,
             showAttachmentLoading: false,
@@ -116,7 +126,7 @@ const chatterPatch = {
                     if (isDragSourceExternalFile(ev.dataTransfer)) {
                         const files = [...ev.dataTransfer.files];
                         if (!this.state.thread.id) {
-                            const saved = await this.props.saveRecord?.();
+                            const saved = await this.webChatterProps.saveRecord?.();
                             if (!saved) {
                                 return;
                             }
@@ -124,7 +134,7 @@ const chatterPatch = {
                         Promise.all(
                             files.map((file) => this.attachmentUploader.uploadFile(file))
                         ).then(() => {
-                            if (this.props.hasParentReloadOnAttachmentsChanged) {
+                            if (this.webChatterProps.hasParentReloadOnAttachmentsChanged) {
                                 this.reloadParentView();
                             }
                         });
@@ -151,7 +161,8 @@ const chatterPatch = {
                     this.state.showAttachmentLoading = false;
                     this.state.isAttachmentBoxOpened =
                         this.state.isAttachmentBoxOpened ||
-                        (this.props.isAttachmentBoxVisibleInitially && this.attachments.length > 0);
+                        (this.webChatterProps.isAttachmentBoxVisibleInitially &&
+                            this.attachments.length > 0);
                 }
                 return () => browser.clearTimeout(this.loadingAttachmentTimeout);
             },
@@ -171,8 +182,6 @@ const chatterPatch = {
         if (!record) {
             return;
         }
-        // Hack: Make the useRecordObserver subscribe to the record changes
-        Object.keys(record.data).forEach((field) => record.data[field]);
         const partnerIds = []; // Ensure that we don't have duplicates
         let email;
         (this.state.thread?.partner_fields ?? []).forEach((field) => {
@@ -240,7 +249,7 @@ const chatterPatch = {
 
     get childSubEnv() {
         const res = super.childSubEnv;
-        assignGetter(res.inChatter, { aside: () => this.props.isChatterAside });
+        assignGetter(res.inChatter, { aside: () => this.webChatterProps.isChatterAside });
         Object.assign(res.inChatter, { toggleComposer: this.toggleComposer.bind(this) });
         return res;
     },
@@ -312,19 +321,19 @@ const chatterPatch = {
         if (!thread.id || !this.state.thread?.eq(thread)) {
             return;
         }
-        this.updateRecipients(this.props.record);
+        this.updateRecipients(this.webChatterProps.record);
     },
 
     onActivityChanged(thread) {
         this.load(thread, [...this.requestList, "messages"]);
-        if (this.props.hasParentReloadOnActivityChanged) {
+        if (this.webChatterProps.hasParentReloadOnActivityChanged) {
             this.reloadParentView();
         }
     },
 
     onAddFollowers() {
         this.load(this.state.thread, ["followers", "suggestedRecipients"]);
-        if (this.props.hasParentReloadOnFollowersUpdate) {
+        if (this.webChatterProps.hasParentReloadOnFollowersUpdate) {
             this.reloadParentView();
         }
     },
@@ -344,7 +353,7 @@ const chatterPatch = {
         if (this.state.thread.id) {
             return;
         }
-        const saved = await this.props.saveRecord?.();
+        const saved = await this.webChatterProps.saveRecord?.();
         if (!saved) {
             return false;
         }
@@ -377,7 +386,7 @@ const chatterPatch = {
     },
 
     onPostCallback() {
-        if (this.props.hasParentReloadOnMessagePosted) {
+        if (this.webChatterProps.hasParentReloadOnMessagePosted) {
             this.reloadParentView();
         }
         this.toggleComposer();
@@ -424,9 +433,9 @@ const chatterPatch = {
     },
 
     async reloadParentView() {
-        await this.props.saveRecord?.();
-        if (this.props.record) {
-            await this.props.record.load();
+        await this.webChatterProps.saveRecord?.();
+        if (this.webChatterProps.record) {
+            await this.webChatterProps.record.load();
         }
     },
 
@@ -435,7 +444,7 @@ const chatterPatch = {
         const schedule = async (thread) => {
             await this.store.scheduleActivity(thread.model, [thread.id]);
             this.load(thread, ["activities", "messages"]);
-            if (this.props.hasParentReloadOnActivityChanged) {
+            if (this.webChatterProps.hasParentReloadOnActivityChanged) {
                 await this.reloadParentView();
             }
         };
@@ -443,7 +452,7 @@ const chatterPatch = {
             schedule(this.state.thread);
         } else {
             this.onThreadCreated = schedule;
-            this.props.saveRecord?.();
+            this.webChatterProps.saveRecord?.();
         }
     },
 
@@ -458,7 +467,7 @@ const chatterPatch = {
                 this.state.composerType = false;
             } else {
                 if (mode === "message") {
-                    await this.updateRecipients(this.props.record, mode);
+                    await this.updateRecipients(this.webChatterProps.record, mode);
                 }
                 this.state.composerType = mode;
             }
@@ -467,7 +476,7 @@ const chatterPatch = {
             toggle();
         } else {
             this.onThreadCreated = toggle;
-            this.props.saveRecord?.();
+            this.webChatterProps.saveRecord?.();
         }
     },
 
@@ -477,7 +486,7 @@ const chatterPatch = {
 
     async unlinkAttachment(attachment) {
         await this.attachmentUploader.unlink(attachment);
-        if (this.props.hasParentReloadOnAttachmentsChanged) {
+        if (this.webChatterProps.hasParentReloadOnAttachmentsChanged) {
             this.reloadParentView();
         }
     },

@@ -25,6 +25,7 @@ import {
     EventBus,
     immediateEffect,
     onWillDestroy,
+    props,
     proxy,
     signal,
     types,
@@ -70,8 +71,18 @@ export const COMPOSER_TYPES = {
     MESSAGE: "message",
 };
 class FullComposerRecoveryPopover extends Component {
-    static props = ["composer", "onClickFullRecover", "onClickTextRecover", "close?"];
     static template = "mail.FullComposerRecoveryPopover";
+
+    setup() {
+        super.setup(...arguments);
+        this.store = useService("mail.store");
+        this.props = props({
+            "close?": types.function([]),
+            composer: types.instanceOf(this.store["Composer"].Class),
+            onClickFullRecover: types.function([]),
+            onClickTextRecover: types.function([]),
+        });
+    }
 
     onClickFullRecover() {
         this.props.onClickFullRecover();
@@ -84,19 +95,6 @@ class FullComposerRecoveryPopover extends Component {
     }
 }
 
-/**
- * @typedef {Object} Props
- * @property {import("models").Composer} composer
- * @property {'compact'|'normal'|'extended'} [mode] default: 'normal'
- * @property {'message'|'note'|false} [type] default: false
- * @property {string} [placeholder]
- * @property {string} [className]
- * @property {function} [onDiscardCallback]
- * @property {function} [onPostCallback]
- * @property {number} [autofocus]
- * @property {import("@odoo/owl").Signal<HTMLElement>} [dropzoneRef]
- * @extends {Component<Props, Env>}
- */
 export class Composer extends Component {
     static components = {
         ActionList,
@@ -107,30 +105,6 @@ export class Composer extends Component {
         NavigableList,
         Wysiwyg,
     };
-    static defaultProps = {
-        autofocus: 0,
-        mode: "normal",
-        className: "",
-        sidebar: true,
-        showFullComposer: true,
-        allowUpload: true,
-    };
-    static props = [
-        "composer",
-        "autofocus?",
-        "onCloseFullComposerCallback?",
-        "onDiscardCallback?",
-        "onPostCallback?",
-        "mode?",
-        "placeholder?",
-        "dropzoneRef?",
-        "className?",
-        "sidebar?",
-        "type?",
-        "showFullComposer?",
-        "allowUpload?",
-        "disabled?",
-    ];
     static template = "mail.Composer";
 
     setup() {
@@ -141,6 +115,32 @@ export class Composer extends Component {
         this.isMobileOS = isMobileOS();
         this.isIosPwa = isIOS() && isDisplayStandalone();
         this.store = useService("mail.store");
+        this.props = props(
+            {
+                "allowUpload?": types.boolean(),
+                "autofocus?": types.or([types.number(), types.boolean()]),
+                "className?": types.string(),
+                composer: types.instanceOf(this.store["Composer"].Class),
+                "disabled?": types.boolean(),
+                "dropzoneRef?": types.signal(types.instanceOf(HTMLElement)),
+                "mode?": types.selection(["compact", "normal", "extended"]),
+                "onCloseFullComposerCallback?": types.function([types.boolean()]),
+                "onDiscardCallback?": types.function([types.instanceOf(Event)]),
+                "onPostCallback?": types.function([]),
+                "placeholder?": types.string(),
+                "sidebar?": types.boolean(),
+                "showFullComposer?": types.boolean(),
+                "type?": types.or([types.selection(["message", "note"]), types.literal(false)]),
+            },
+            {
+                allowUpload: true,
+                autofocus: 0,
+                className: "",
+                mode: "normal",
+                showFullComposer: true,
+                sidebar: true,
+            }
+        );
         this.composerActions = useComposerActions(this.composerActionsParams);
         this.EDIT_CLICK_TYPE = EDIT_CLICK_TYPE;
         this.OR_PRESS_SEND_KEYBIND = _t("or press %(send_keybind)s", {

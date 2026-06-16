@@ -18,7 +18,11 @@ export class MentionList extends Component {
             {
                 "close?": types.function([]),
                 composerType: types.string(),
-                onSelect: types.function(),
+                onSelect: types.function([
+                    types.instanceOf(Event),
+                    types.object({ "classList?": types.string(), "label?": types.string() }),
+                    types.record(),
+                ]),
                 "thread?": types.instanceOf(this.store["mail.thread"].Class),
                 type: types.string(),
             },

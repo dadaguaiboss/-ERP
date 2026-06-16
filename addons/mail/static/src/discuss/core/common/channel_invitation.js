@@ -41,7 +41,13 @@ export class ChannelInvitation extends Component {
             "channel?": types.instanceOf(this.store["discuss.channel"].Class),
             "className?": types.string(),
             "close?": types.function([types.instanceOf(MouseEvent)]),
-            "state?": types.object(),
+            "state?": types.object({
+                "searchStr?": types.string(),
+                "selectablePartners?": types.array(
+                    types.instanceOf(this.store["res.partner"].Class)
+                ),
+                "selectedPartners?": types.array(types.instanceOf(this.store["res.partner"].Class)),
+            }),
         });
         this.rtc = useService("discuss.rtc");
         this.notification = useService("notification");

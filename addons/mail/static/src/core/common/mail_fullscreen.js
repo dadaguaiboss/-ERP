@@ -12,7 +12,7 @@ export class MailFullscreen extends Component {
         super.setup();
         this.props = props({
             component: types.component(),
-            "props?": types.object(),
+            "props?": types.record(),
         });
         this.fullscreen = useService("mail.fullscreen");
     }

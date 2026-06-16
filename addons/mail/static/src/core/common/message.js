@@ -17,7 +17,8 @@ import { isEventHandled, markEventHandled } from "@web/core/utils/misc";
 import { renderToElement } from "@web/core/utils/render";
 import { nbsp } from "@web/core/utils/strings";
 
-import { Component, computed, proxy, signal, types, useEffect } from "@odoo/owl";
+import { Component, computed, props, proxy, signal, types, useEffect } from "@odoo/owl";
+import { MessageSearchState } from "@mail/core/common/message_search_hook";
 
 import { ActionSwiper } from "@web/core/action_swiper/action_swiper";
 import { isMobileOS } from "@web/core/browser/feature_detection";
@@ -37,19 +38,6 @@ import { loadCssFromBundle } from "@mail/utils/common/misc";
 import { MessageContextMenu } from "@mail/core/common/message_context_menu";
 import { Priority } from "@mail/core/common/priority";
 
-/**
- * @typedef {Object} Props
- * @property {boolean} [hasActions=true]
- * @property {boolean} [highlighted]
- * @property {function} [onParentMessageClick]
- * @property {import("models").Message} message
- * @property {boolean} [squashed]
- * @property {import("models").Thread} [thread]
- * @property {ReturnType<import('@mail/utils/common/hooks').useMessageSelection>} [messageSelection]
- * @property {ReturnType<import('@mail/core/common/message_search_hook').useMessageSearch>} [messageSearch]
- * @property {String} [className]
- * @extends {Component<Props, Env>}
- */
 export class Message extends Component {
     // This is the darken version of #71639e
     static SHADOW_LINK_COLOR = "#66598f";
@@ -73,26 +61,6 @@ export class Message extends Component {
         NotificationMessage,
         Priority,
     };
-    static defaultProps = {
-        hasActions: true,
-        showDates: true,
-    };
-    static props = [
-        "asCard?",
-        "hasActions?",
-        "onParentMessageClick?",
-        "message",
-        "messageSelection?",
-        "messageRefs?",
-        "previousMessage?",
-        "squashed?",
-        "thread?",
-        "messageSearch?",
-        "className?",
-        "showDates?",
-        "isFirstMessage?",
-        "isReadOnly?",
-    ];
     static template = "mail.Message";
 
     /**
@@ -106,6 +74,34 @@ export class Message extends Component {
         super.setup();
         this.nbsp = nbsp;
         this.store = useService("mail.store");
+        this.props = props(
+            {
+                "asCard?": types.boolean(),
+                "className?": types.string(),
+                "hasActions?": types.boolean(),
+                "isFirstMessage?": types.boolean(),
+                "isReadOnly?": types.boolean(),
+                message: types.instanceOf(this.store["mail.message"].Class),
+                "messageRefs?": types.instanceOf(Map),
+                "messageSearch?": types.instanceOf(MessageSearchState),
+                "messageSelection?": types.object({
+                    clearSelected: types.function([]),
+                    isSelected: types.function([
+                        types.instanceOf(this.store["mail.message"].Class),
+                    ]),
+                    setSelected: types.function([
+                        types.instanceOf(this.store["mail.message"].Class),
+                    ]),
+                    size: types.number(),
+                }),
+                "onParentMessageClick?": types.function([]),
+                "previousMessage?": types.instanceOf(this.store["mail.message"].Class),
+                "showDates?": types.boolean(),
+                "squashed?": types.boolean(),
+                "thread?": types.instanceOf(this.store["mail.thread"].Class),
+            },
+            { hasActions: true, showDates: true }
+        );
         this.popover = usePopover(this.constructor.components.Popover, { position: "top" });
         this.state = proxy({
             isHovered: false,

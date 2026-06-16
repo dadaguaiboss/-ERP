@@ -26,7 +26,15 @@ export class SearchInput extends Component {
             {
                 "accesskey?": types.string(),
                 /** @type {boolean | Parameters<typeof useAutofocus>[0]} */
-                "autofocus?": types.or([types.boolean(), types.object()]),
+                "autofocus?": types.or([
+                    types.boolean(),
+                    types.object({
+                        "mobile?": types.boolean(),
+                        "ref?": types.signal(types.instanceOf(HTMLElement)),
+                        "refName?": types.string(),
+                        "selectAll?": types.boolean(),
+                    }),
+                ]),
                 "classNames?": types.string(),
                 "inputRef?": types.signal(types.instanceOf(HTMLElement)),
                 "loadingDelay?": types.number(),

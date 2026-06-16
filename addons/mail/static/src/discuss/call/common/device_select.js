@@ -19,7 +19,10 @@ export class DeviceSelect extends Component {
             "icon?": types.string(),
             kind: types.selection(["audioinput", "videoinput", "audiooutput"]),
             "menuClass?": types.string(),
-            "permissionDialogConfiguration?": types.object(),
+            "permissionDialogConfiguration?": types.object({
+                "props?": types.record(),
+                "options?": types.record(),
+            }),
         });
         this.store = useService("mail.store");
         this.notification = useService("notification");

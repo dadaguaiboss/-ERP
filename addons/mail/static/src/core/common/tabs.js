@@ -11,7 +11,7 @@ export class Tabs extends Component {
             {
                 "direction?": types.selection(["h", "v"]),
                 "initialTabId?": types.or([types.string(), types.number()]),
-                "ref?": types.function(),
+                "ref?": types.function([types.object({ "el?": types.any() })]),
             },
             { direction: "v" }
         );
@@ -56,7 +56,7 @@ export class InternalTabHeader extends Component {
     setup() {
         super.setup(...arguments);
         this.props = props({
-            headerRefs: types.object(),
+            headerRefs: types.instanceOf(Map),
             id: types.or([types.string(), types.number()]),
             "title?": types.string(),
         });

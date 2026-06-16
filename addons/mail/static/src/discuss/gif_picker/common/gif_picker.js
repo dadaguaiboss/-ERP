@@ -52,8 +52,33 @@ export class GifPicker extends Component {
         super.setup();
         this.props = props({
             "close?": types.function([]),
-            onSelect: types.function([types.object(), types.boolean()]),
-            "state?": types.object(),
+            onSelect: types.function([
+                types.object({
+                    id: types.string(),
+                    title: types.string(),
+                    created: types.number(),
+                    content_description: types.string(),
+                    itemurl: types.string(),
+                    url: types.string(),
+                    tags: types.array(types.string()),
+                    flags: types.array(types.string()),
+                    hasaudio: types.boolean(),
+                    media_formats: types.object({
+                        tinygif: types.object({
+                            url: types.string(),
+                            duration: types.number(),
+                            preview: types.string(),
+                            dims: types.array(types.number()),
+                            size: types.number(),
+                        }),
+                    }),
+                }),
+                types.boolean(),
+            ]),
+            "state?": types.object({
+                "picker?": types.any(),
+                "searchTerm?": types.string(),
+            }),
         });
         this.orm = useService("orm");
         this.store = useService("mail.store");
