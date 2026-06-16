@@ -774,6 +774,32 @@ class TestSequenceMixin(TestSequenceMixinCommon):
             sp.rollback()
             self.assertFalse(self.env['account.move']._get_sequence_cache(), 'The cache should have been cleared')
 
+    def test_sequence_different_fiscalyear(self):
+        self.env['account.fiscal.year'].create([
+            {
+                'name': 'end 2024 - 2026',
+                'date_from': '2024-12-01',
+                'date_to': '2026-03-31',
+                'company_id': self.company.id,
+            },
+            {
+                'name': '2026 - 2027',
+                'date_from': '2026-04-01',
+                'date_to': '2027-03-31',
+                'company_id': self.company.id,
+            },
+        ])
+        move1 = self.create_move(date='2024-12-04', journal=self.company_data['default_journal_sale'], post=True)
+        self.assertEqual(move1.name, 'INV/24-26/0001')
+        move2 = self.create_move(date='2025-05-15', journal=self.company_data['default_journal_sale'], post=True)
+        self.assertEqual(move2.name, 'INV/24-26/0002')
+        move3 = self.create_move(date='2026-03-15', journal=self.company_data['default_journal_sale'], post=True)
+        self.assertEqual(move3.name, 'INV/24-26/0003')
+        move4 = self.create_move(date='2026-04-15', journal=self.company_data['default_journal_sale'], post=True)
+        self.assertEqual(move4.name, 'INV/26-27/0001')
+        move5 = self.create_move(date='2027-01-01', journal=self.company_data['default_journal_sale'], post=True)
+        self.assertEqual(move5.name, 'INV/26-27/0002')
+
 
 @tagged('post_install', '-at_install')
 class TestSequenceGaps(TestSequenceMixinCommon):
