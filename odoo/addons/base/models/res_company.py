@@ -2,6 +2,7 @@
 
 import base64
 import logging
+from types import SimpleNamespace
 
 from odoo import api, fields, models, modules, tools
 from odoo.api import SUPERUSER_ID
@@ -494,5 +495,5 @@ class ResCompany(models.Model):
 
     @ormcache('self.id', cache='stable')
     def _get_zeep_cache(self):
-        """Return the mutable cache bucket used by ``odoo.tools.zeep`` for XSDs/WSDLs"""
-        return {}
+        """Return a privatized mutable cache bucket used by ``odoo.tools.zeep`` for XSDs/WSDLs"""
+        return SimpleNamespace(_cache__={})

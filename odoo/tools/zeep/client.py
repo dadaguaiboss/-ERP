@@ -1,5 +1,4 @@
 import zeep
-
 from decimal import Decimal
 from datetime import date, datetime, timedelta
 from requests import Response
@@ -12,16 +11,16 @@ SERIALIZABLE_TYPES = (
 )
 
 
-class OdooCache(InMemoryCache):
-    """Zeep cache backed by Odoo's ORM cache."""
+class OdooZeepCache(InMemoryCache):
+    """Zeep in-memory cache (for xsd/wsdl) backed by Odoo's ORM cache to keep data per db/company."""
 
     def __init__(self, company, timeout=3600):
         super().__init__(timeout=timeout)
         self.company = company
 
     @property
-    def _cache(self):
-        return self.company._get_zeep_cache()
+    def _cache(self) -> dict[str, tuple[datetime, bytes | str]]:
+        return self.company._get_zeep_cache()._cache__
 
 
 class Client:
@@ -38,7 +37,7 @@ class Client:
         # as sometimes a certificate is required to access the wsdl (e.g. Digipoort in l10n_nl_reports)
         company = kwargs.pop('company', None)
         if company and transport.cache is None:
-            transport.cache = OdooCache(company)
+            transport.cache = OdooZeepCache(company)
         # The timeout for loading wsdl and xsd documents.
         transport.load_timeout = kwargs.pop('timeout', None) or transport.load_timeout or TIMEOUT
         # The timeout for operations (POST/GET)
