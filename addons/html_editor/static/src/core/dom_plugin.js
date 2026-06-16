@@ -550,7 +550,7 @@ export class DomPlugin extends Plugin {
                     isOnly &&
                     // I wanted to use !isUnremovable but that didn't work!
                     !isEditionBoundary(parent, this.editable) &&
-                    isPhrasingContainer(currentNode) &&
+                    isPhrasingContainer(closestBlock(lastLeaf(currentNode))) &&
                     isEmptyBlock(parent)
                 ) {
                     // Will have to be removed later.
@@ -672,7 +672,9 @@ export class DomPlugin extends Plugin {
                         console.log(`=> ref = ${printNode(reference)}`);
                     } else if (
                         wasShrunkBlock ||
-                        (!index && isPhrasingContainer(node) && isEmptyBlock(reference))
+                        (!index &&
+                            isPhrasingContainer(closestBlock(lastLeaf(node))) &&
+                            isEmptyBlock(reference))
                     ) {
                         if (!reference.nextSibling) {
                             // Will have to be removed later.

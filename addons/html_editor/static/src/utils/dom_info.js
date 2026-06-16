@@ -674,7 +674,8 @@ export function isTableCell(node) {
 export function isPhrasingContainer(node) {
     return (
         node &&
-        (isParagraphRelatedElement(node) ||
+        (node.textContent.trim().length ||
+            isParagraphRelatedElement(node) ||
             isListItemElement(node) ||
             node.nodeName === "PRE" ||
             isTableCell(node))
