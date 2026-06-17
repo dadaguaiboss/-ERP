@@ -5,27 +5,23 @@ import { useService } from "@web/core/utils/hooks";
 /**
  * Display a composer containing the cancellation template email if required. The event is declined if the user is a regular attendee.
  */
-export function useDeleteCalendarEvent({ model }) {
+export function useCancelCalendarEvent({ model }) {
     const actionService = useService("action");
-    if (!model.dialog) {
-        model.dialog = useService("dialog");  // To get the default values of the delete confirmation dialog.
-    }
-    const deleteRecordWithConfirmation = useDeleteRecords(model);
     const orm = useService("orm");
 
-    return async ({ resId, currentAttendeeId, currentStatus, isDraft, organizerId, partnerIds, recurrency, start, deleteConfirmationDialogProps, nextAction }) => {
+    return async ({ requestedAction, resId, currentAttendeeId, currentStatus, isDraft, organizerId, partnerIds, recurrency, start, fallback, nextAction }) => {
         if (user.isAdmin || user.userId === organizerId) {
             if (
                 start >= luxon.DateTime.now()
                 && !isDraft
                 && (recurrency || !(partnerIds.length === 1 && partnerIds[0] === user.partnerId))
             ) {
-                const actionOpenDeleteWizard = await orm.call("calendar.event", "action_open_delete_wizard", [resId, currentAttendeeId, nextAction]);
-                if (actionOpenDeleteWizard && actionOpenDeleteWizard.type) {
-                    return actionService.doAction(actionOpenDeleteWizard);
-                };
+                const actionOpenCancelWizard = await orm.call("calendar.event", "action_open_cancel_wizard", [resId, requestedAction, currentAttendeeId, nextAction]);
+                if (actionOpenCancelWizard && actionOpenCancelWizard.type) {
+                    return actionService.doAction(actionOpenCancelWizard);
+                }
             } else {
-                deleteRecordWithConfirmation(deleteConfirmationDialogProps);
+                fallback();
             }
         } else if (currentAttendeeId && currentStatus !== "declined") {
             await orm.call("calendar.attendee", "do_decline", [currentAttendeeId]);
