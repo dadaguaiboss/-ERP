@@ -687,20 +687,28 @@ Versions:
                 display = f"{duration} {unit}"
             leave.duration_display = display
 
-    @api.depends('state', 'employee_id', 'department_id')
+    @api.depends('state', 'employee_id', 'department_id', 'date_from', 'date_to')
     def _compute_can_approve(self):
         for holiday in self:
-            holiday.can_approve = holiday._check_approval_update('validate1', raise_if_not_possible=False)
+            holiday.can_approve = bool(
+                holiday.date_from
+                and holiday.date_to
+                and holiday._check_approval_update('validate1', raise_if_not_possible=False)
+            )
 
     @api.depends('state', 'employee_id', 'department_id')
     def _compute_can_back_to_approve(self):
         for holiday in self:
             holiday.can_back_to_approve = holiday.state == 'validate' and holiday._check_approval_update('confirm', raise_if_not_possible=False)
 
-    @api.depends('state', 'employee_id', 'department_id')
+    @api.depends('state', 'employee_id', 'department_id', 'date_from', 'date_to')
     def _compute_can_validate(self):
         for holiday in self:
-            holiday.can_validate = holiday._check_approval_update('validate', raise_if_not_possible=False)
+            holiday.can_validate = bool(
+                holiday.date_from
+                and holiday.date_to
+                and holiday._check_approval_update('validate', raise_if_not_possible=False)
+            )
 
     @api.depends('state', 'employee_id', 'department_id')
     def _compute_can_refuse(self):
@@ -1015,6 +1023,10 @@ Versions:
         """
         vals_list = [leave._prepare_resource_leave_vals() for leave in self]
         return self.env['resource.calendar.leaves'].sudo().create(vals_list)
+
+    def _postprocess_split_leaves(self):
+        """Restore backing records for validated leaves changed by _split_leaves."""
+        self.filtered(lambda leave: leave.state == 'validate')._create_resource_leave()
 
     def _remove_resource_leave(self):
         """ This method will create entry in resource calendar time off object at the time of holidays cancel/removed """
