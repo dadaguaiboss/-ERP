@@ -193,17 +193,13 @@ export class DuplicatePageDialog extends Component {
 
     async duplicate() {
         const duplicates = [];
-        if (this.state.name) {
-            for (let count = 0; count < this.props.pageIds.length; count++) {
-                const name = this.state.name + (count ? ` ${count + 1}` : "");
-                duplicates.push(
-                    await this.orm.call("website.page", "clone_page", [
-                        this.props.pageIds[count],
-                        name,
-                    ])
-                );
-            }
+        for (let count = 0; count < this.props.pageIds.length; count++) {
+            const name = this.state.name + (count ? ` ${count + 1}` : "");
+            duplicates.push(
+                await this.orm.call("website.page", "clone_page", [this.props.pageIds[count], name])
+            );
         }
+        this.props.close();
         this.props.onDuplicate(duplicates);
     }
 }
