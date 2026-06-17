@@ -93,7 +93,8 @@ def init_logger():
             # will fire unless they're forcefully enabled in the config file
             conf['disable_existing_loggers'] = False
         logging.config.dictConfig(conf)
-        return
+        if not conf.get('keep_odoo_default', False):
+            return
 
     # create a format for log messages and dates
     format = '%(asctime)s %(process)s %(levelname)s %(dbname)s %(name)s: %(message)s'
