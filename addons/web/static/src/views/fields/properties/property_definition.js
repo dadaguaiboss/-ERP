@@ -421,6 +421,20 @@ export class PropertyDefinition extends Component {
     }
 
     /**
+     * We activate / deactivate the tracking.
+     *
+     * @param {boolean} newValue
+     */
+    onTracking(newValue) {
+        const propertyDefinition = {
+            ...this.state.propertyDefinition,
+            tracking: newValue,
+        };
+        this.props.onChange(propertyDefinition);
+        this.state.propertyDefinition = propertyDefinition;
+    }
+
+    /**
      * Ensure the section below the separator is folded/unfolded by default
      * @param {boolean} checked
      */
