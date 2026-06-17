@@ -490,6 +490,20 @@ class HrEmployeeBase(models.AbstractModel):
                                         "leaves allocated to accomodate for their leaves already taken in the future. Please "
                                         "review this employee's leaves and adjust their allocation accordingly."))
 
+            # Re-express hour-based allocations in the new schedule's days so the
+            # accrued hours stay constant. number_of_days is recomputed explicitly
+            # from the preserved number_of_hours_display: going through the compute
+            # graph would recompute number_of_hours_display from the stale
+            # number_of_days first and lose the accrued hours.
+            allocations = self.env['hr.leave.allocation'].search([
+                ('employee_id', 'in', self.ids),
+            ])
+            hour_allocations = allocations.filtered(lambda a: a.type_request_unit == 'hour')
+            for allocation in hour_allocations:
+                hours_per_day = allocation.employee_id._get_hours_per_day(allocation.date_from)
+                if hours_per_day:
+                    allocation.number_of_days = allocation.number_of_hours_display / hours_per_day
+
         if 'parent_id' in values or 'department_id' in values:
             today_date = fields.Datetime.now()
             hr_vals = {}
