@@ -262,3 +262,37 @@ test("New record, fill in phone field, then click on call icon and save", async 
     expect(".o_field_widget[name=foo] input").toHaveValue("+12345678900");
     expect(`.o_form_status_indicator_buttons`).toHaveClass("invisible");
 });
+
+test("display_buttons=False hides the action buttons but keeps the value", async () => {
+    await mountView({
+        type: "form",
+        resModel: "partner",
+        readonly: true,
+        arch: /* xml */ `
+            <form>
+                <sheet>
+                    <group>
+                        <field name="foo" widget="phone" options="{'display_buttons': False}"/>
+                    </group>
+                </sheet>
+            </form>`,
+        resId: 1,
+    });
+    // The (formatted) value is still rendered...
+    expect(".o_field_phone span:first-child").toHaveText("yop");
+    // ...but no Call/SMS/WhatsApp button and no overflow dropdown.
+    expect(".o_field_phone .o_phone_form_link").toHaveCount(0);
+    expect(".o_field_phone .fa-ellipsis-v").toHaveCount(0);
+});
+
+test("display_buttons=False in list view shows the number without any buttons", async () => {
+    onRpc("has_group", () => true);
+    await mountView({
+        type: "list",
+        resModel: "partner",
+        arch: `<list><field name="foo" widget="phone" options="{'display_buttons': False}"/></list>`,
+    });
+    expect("tbody td:not(.o_list_record_selector) span:first-child:eq(0)").toHaveText("yop");
+    expect(".o_field_widget .o_phone_form_link").toHaveCount(0);
+    expect(".o_field_widget .fa-ellipsis-v").toHaveCount(0);
+});
