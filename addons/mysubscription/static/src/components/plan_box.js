@@ -7,41 +7,22 @@ export class PlanBox extends Component {
     props = props({
         id: t.string(),
         title: t.string(),
-        "price?": t.string(),
+        price: t.string().optional(""),
         buttons: t.array(t.object({
             class: t.string(),
             text: t.string(),
-            "href?": t.string(),
-            "onClick?": t.function(),
+            href: t.string().optional(),
+            onClick: t.function().optional(),
         })),
         content: t.object({
             subtitle: t.string(),
-            "addons?": t.array(t.object({
+            addons: t.array(t.object({
                 category: t.string(),
-                apps: t.string(),
-            })),
+                apps: t.string().optional(),
+            })).optional([]),
         }),
         onClickPlan: t.function(),
     });
-
-    // props = props({
-    //     id: t.string(),
-    //     title: t.string(),
-    //     price: t.string().optional(""),
-    //     buttons: t.array(t.object({
-    //         class: t.string(),
-    //         text: t.string(),
-    //         href: t.string().optional(),
-    //         onClick: t.function().optional(),
-    //     })),
-    //     content: t.object({
-    //         subtitle: t.string(),
-    //         addons: t.array(t.object({
-    //             category: t.string(),
-    //             apps: t.string(),
-    //         })).optional([]),
-    //     })
-    // });
 
     setup() {
         this.dashboardState = plugin(DashboardPlugin).state;

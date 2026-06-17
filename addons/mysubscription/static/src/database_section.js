@@ -30,12 +30,10 @@ export class DatabaseSection extends Component {
     }
 
     get databaseUrl() {
-        // return this.dashboardState.baseUrl || origin;
         return this.dashboardState.baseUrl;
     }
 
     get showDatabaseSelector() {
-        console.log('this.databases: ', this.databases); // PEEK
         return this.databases.length > 1;
     }
 
@@ -69,7 +67,7 @@ export class DatabaseSection extends Component {
 
     get upgradeHref() {
         return this.dashboardState.hasSubscription
-            ? "https://upgrade.odoo.com"
+            ? "https://upgrade.odoo.com/#onpremise"
             : "https://www.odoo.com/pricing";
     }
 }

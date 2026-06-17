@@ -4,7 +4,24 @@ import { useService } from "@web/core/utils/hooks";
 class IapContainer extends Component {
     static template = "mysubscription.IapContainer";
 
-    props = props({ account: t.object() });
+    props = props({
+        account: t.object({
+            action: t.object(),
+            balance: t.string(),
+            credit_url: t.customValidator(t.string, (url) => {
+                try {
+                    new URL(url);
+                    return true;
+                } catch (err) {
+                    return false;
+                }
+            }),
+            data: t.string(),
+            description: t.string(),
+            name: t.string(),
+            service_name: t.string(),
+        })
+    });
 
     setup() {
         this.actionService = useService("action");
@@ -54,13 +71,13 @@ export class IapSection extends Component {
     static components = {
         IapContainer,
     };
-    static props;
 
     setup() {
         this.orm = useService("orm");
 
         onWillStart(async () => {
             this.iapAccounts = await this.loadIap();
+            console.log(this.iapAccounts);
         });
     }
 

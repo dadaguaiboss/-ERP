@@ -14,13 +14,6 @@
                 <t t-set="content" t-value="this.props.content"/>
                 <div class="mb-2" t-out="content.subtitle"/>
 
-                <!-- <div class="mb-2 container flex-grow-1"> -->
-                    <!-- <t t-foreach="content.addons" t-as="addon" t-key="addon.category"> -->
-                        <!-- <div class="row"> -->
-                            <!-- <div t-out="addon.category" class="col-4 text-nowrap"/> -->
-                            <!-- <div t-out="addon.apps" class="col-8 text-muted"/> -->
-                        <!-- </div> -->
-                    <!-- </t> -->               <!-- </div> -->
                 <div class="mb-2 container flex-grow-1" style="display: grid; grid-template-columns: max-content 1fr; gap: 0rem 1rem;">
                     <t t-foreach="content.addons" t-as="addon" t-key="addon.category">
                         <div t-out="addon.category" class="text-nowrap fw-bold"/>
@@ -35,8 +28,6 @@
                         <div class="fw-bold fs-4">
                             <h2 class="text-primary p-0 m-0 fw-bold" t-out="this.price"/>
                         </div>
-                        <!-- <div t-if="this.props.price != 'Free'" class="text-muted">/user/month</div> -->
-                        <!-- <div t-else="" class="invisible">/user/month</div> -->
                     </div>
 
                     <div class="mt-2 mt-sm-0 ms-sm-auto w-100 w-sm-auto d-flex justify-content-between justify-content-sm-end gap-2">
