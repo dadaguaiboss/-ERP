@@ -1,4 +1,5 @@
 import { registry } from "@web/core/registry";
+import { assert } from "./tour_helper";
 
 registry.category("web_tour.tours").add('test_generate_serial_1', {  steps: () => [
     {
@@ -521,6 +522,56 @@ registry.category("web_tour.tours").add("test_add_new_line_in_detailled_op", {
         {
             trigger: ".o_list_view.o_field_x2many .o_data_row button[name='action_show_details']",
             run: "click",
+        },
+    ],
+});
+
+registry.category("web_tour.tours").add("test_product_description_field_is_not_clipped", {
+    steps: () => [
+        {
+            trigger: '.o_field_x2many_list_row_add > a',
+            run: "click",
+        },
+        {
+            trigger: ".o_field_widget[name=product_id] input",
+            run: "edit Test Product",
+        },
+        {
+            trigger: ".ui-menu-item > a:contains('Test Product')",
+            run: "click",
+        },
+        {
+            content: "Click to show the description field",
+            trigger: ".o_field_move_product_label_field #labelVisibilityButtonId",
+            run: "click",
+        },
+        {
+            trigger: ".o_field_move_product_label_field textarea:not(.d-none)",
+        },
+        {
+            trigger: ".o_field_move_product_label_field textarea",
+            run: () => {
+                const textarea = document.querySelector(".o_field_move_product_label_field textarea");
+                textarea.value = "Line one\nLine two\nLine three";
+                textarea.dispatchEvent(new InputEvent("input", { bubbles: true }));
+            },
+        },
+        {
+            content: "Verify that the description is not clipped",
+            trigger: ".o_field_move_product_label_field textarea",
+            run: () => {
+                const textarea = document.querySelector(
+                    ".o_field_move_product_label_field textarea"
+                );
+                assert(textarea.scrollHeight > textarea.clientHeight, false, "Description text is clipped");
+            },
+        },
+        {
+            trigger: ".o_form_button_save",
+            run: "click",
+        },
+        {
+            trigger: ".o_form_renderer:not(.o_form_dirty)",
         },
     ],
 });

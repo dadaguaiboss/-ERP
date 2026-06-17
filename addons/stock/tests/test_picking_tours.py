@@ -141,3 +141,17 @@ class TestStockPickingTour(HttpCase):
             {'quantity': 3.0, 'lot_id': lot_1.id, 'picked': True},
             {'quantity': 15.0, 'lot_id': lot_2.id, 'picked': True},
         ])
+
+    def test_product_description_field_is_not_clipped(self):
+        """Multi-line description in delivery operations is not clipped."""
+        self.env['product.product'].create({
+            'name': 'Test Product',
+            'is_storable': True,
+        })
+        delivery = self.env['stock.picking'].create({
+            'picking_type_id': self.env.ref('stock.picking_type_out').id,
+            'location_id': self.env.ref('stock.stock_location_stock').id,
+            'location_dest_id': self.env.ref('stock.stock_location_customers').id,
+        })
+        url = '/odoo/action-stock.action_picking_tree_outgoing/%s' % delivery.id
+        self.start_tour(url, 'test_product_description_field_is_not_clipped', login='admin', timeout=60)
