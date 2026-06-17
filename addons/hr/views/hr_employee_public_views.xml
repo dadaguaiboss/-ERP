@@ -152,7 +152,7 @@
                     <field name="name"/>
                     <field name="work_phone_sanitized" column_invisible="1"/>
                     <field name="work_phone_formatted" column_invisible="1"/>
-                    <field name="work_phone" widget="phone" class="o_force_ltr"/>
+                    <field name="work_phone" widget="phone" class="o_force_ltr" options="{'display_buttons': False}"/>
                     <field name="work_email"/>
                     <field name="company_id" groups="base.group_multi_company"/>
                     <field name="department_id"/>
@@ -200,7 +200,7 @@
                                 </div>
                                 <div t-if="record.work_phone.raw_value">
                                     <i class="fa fa-fw me-2 fa-phone text-primary" title="Phone"/>
-                                    <field name="work_phone" widget="phone"/>
+                                    <field name="work_phone" widget="phone" options="{'display_buttons': False}"/>
                                 </div>
                                 <div class="d-flex">
                                     <div invisible="birthday_public_display_string == 'hidden'">

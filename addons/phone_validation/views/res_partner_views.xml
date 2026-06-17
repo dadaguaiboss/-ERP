@@ -53,6 +53,7 @@
             </xpath>
             <xpath expr="//field[@name='phone']" position="attributes">
                 <attribute name="widget">phone</attribute>
+                <attribute name="options">{'display_buttons': False}</attribute>
             </xpath>
         </field>
     </record>
@@ -68,6 +69,7 @@
             </xpath>
             <xpath expr="//templates//field[@name='phone']" position="attributes">
                 <attribute name="widget">phone</attribute>
+                <attribute name="options">{'display_buttons': False}</attribute>
             </xpath>
         </field>
     </record>

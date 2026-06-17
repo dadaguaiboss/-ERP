@@ -332,7 +332,7 @@
                     <field name="contact_name" optional="show"/>
                     <field name="partner_name" optional="hide"/>
                     <field name="email_from" optional="show"/>
-                    <field name="phone" optional="hide" class="o_force_ltr" widget="phone"/>
+                    <field name="phone" optional="hide" class="o_force_ltr" widget="phone" options="{'display_buttons': False}"/>
                     <field name="company_id" groups="base.group_multi_company" optional="hide"/>
                     <field name="city" optional="hide"/>
                     <field name="state_id" optional="hide"/>
@@ -717,7 +717,7 @@
                     <field name="partner_id" optional="hide"/>
                     <field name="contact_name" optional="show"/>
                     <field name="email_from"/>
-                    <field name="phone" optional="hide" class="o_force_ltr" widget="phone"/>
+                    <field name="phone" optional="hide" class="o_force_ltr" widget="phone" options="{'display_buttons': False}"/>
                     <field name="company_id" groups="base.group_multi_company" optional="hide"/>
                     <field name="city" optional="hide"/>
                     <field name="state_id" optional="hide"/>

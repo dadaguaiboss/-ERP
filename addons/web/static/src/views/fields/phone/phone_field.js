@@ -13,6 +13,7 @@ export const phoneFieldProps = {
     placeholder: t.string().optional(),
     formattedField: t.string().optional(),
     dialField: t.string().optional(),
+    displayButtons: t.boolean().optional(true),
 };
 
 export class PhoneField extends Component {
@@ -78,12 +79,19 @@ export const phoneField = {
             type: "field",
             availableTypes: ["char"],
         },
+        {
+            label: _t("Display Buttons"),
+            name: "display_buttons",
+            type: "boolean",
+            default: true,
+        },
     ],
     supportedTypes: ["char"],
     extractProps: ({ options, placeholder }) => ({
         placeholder,
         formattedField: options.formatted_field,
         dialField: options.dial_field,
+        displayButtons: options.display_buttons ?? true,
     }),
 };
 

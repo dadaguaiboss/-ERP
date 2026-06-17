@@ -22,6 +22,7 @@
     </t>
 
     <t t-name="web.PhoneFieldActions">
+        <t t-if="this.props.displayButtons">
         <span class="d-flex flex-nowrap">
             <t t-foreach="this.actionButtons" t-as="btn" t-key="btn.name">
                 <button
@@ -43,6 +44,7 @@
                     </t>
                 </t>
             </Dropdown>
+        </t>
     </t>
 
 </templates>
