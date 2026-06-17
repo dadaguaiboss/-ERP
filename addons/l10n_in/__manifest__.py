@@ -29,6 +29,7 @@ Sheet, now only Vertical format has been permitted Which is Supported By Odoo.
     'data': [
         'security/l10n_in_security.xml',
         "data/iap_service_data.xml",
+        "data/ir_sequence_data.xml",
         'data/account.account.tag.csv',
         'data/l10n_in_chart_data.xml',
         'data/l10n_in.port.code.csv',
@@ -49,6 +50,7 @@ Sheet, now only Vertical format has been permitted Which is Supported By Odoo.
         'views/account_invoice_views.xml',
         'views/account_move_line_views.xml',
         'views/account_payment_views.xml',
+        'views/account_report.xml',
         'views/account_journal_views.xml',
         'views/res_config_settings_views.xml',
         'views/product_template_view.xml',
