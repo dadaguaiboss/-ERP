@@ -39,9 +39,9 @@ export class DynamicListListController extends ListController {
                 default_mailing_domain: "[]",
                 default_mailing_model_id: model_id,
             },
-            props: {
-                onSave: () =>
-                    this.actionService.doAction({ type: "ir.actions.client", tag: "reload" }),
+            onClose: async () => {
+                await this.model.root.load();
+                this.render();
             },
         });
     }

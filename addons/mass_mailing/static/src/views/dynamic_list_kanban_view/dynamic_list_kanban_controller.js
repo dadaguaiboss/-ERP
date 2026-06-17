@@ -39,11 +39,9 @@ export class DynamicListKanbanController extends KanbanController {
                 default_mailing_domain: "[]",
                 default_mailing_model_id: model_id,
             },
-            props: {
-                onSave: async () => {
-                    await this.model.root.load();
-                    this.render();
-                },
+            onClose: async () => {
+                await this.model.root.load();
+                this.render();
             },
         });
     }
