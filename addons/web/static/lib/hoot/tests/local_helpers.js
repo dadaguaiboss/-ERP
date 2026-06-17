@@ -1,9 +1,10 @@
 /** @odoo-module */
 
-import { after, destroy, getFixture } from "@odoo/hoot";
+import { after, getFixture } from "@odoo/hoot";
 import { App, Component, xml } from "@odoo/owl";
 import { Runner } from "../core/runner";
 import { undefineTags } from "../core/tag";
+import { destroy } from "../hoot_utils";
 import { RunnerPlugin } from "../ui/runner_plugin";
 import { UiPlugin } from "../ui/ui_plugin";
 

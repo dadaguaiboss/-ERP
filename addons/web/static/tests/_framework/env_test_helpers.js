@@ -1,20 +1,22 @@
 import { after, afterEach, beforeEach, destroy, registerDebugInfo } from "@odoo/hoot";
 import { animationFrame } from "@odoo/hoot-mock";
+import { App } from "@odoo/owl";
 import { startRouter } from "@web/core/browser/router";
 import { createDebugContext } from "@web/core/debug/debug_context";
 import {
+    appTranslateFn,
     translatedTerms,
     translatedTermsGlobal,
     translationLoaded,
 } from "@web/core/l10n/translation";
+import { rpc } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
+import { services } from "@web/core/services";
+import { getTemplate } from "@web/core/templates";
 import { pick } from "@web/core/utils/objects";
 import { patch } from "@web/core/utils/patch";
-import { makeEnv, startServices } from "@web/env";
+import { customDirectives, globalValues, makeEnv, startServices } from "@web/env";
 import { MockServer, makeMockServer, onRpc } from "./mock_server/mock_server";
-import { App } from "@odoo/owl";
-import { services } from "@web/core/services";
-import { rpc } from "@web/core/network/rpc";
 
 /**
  * @typedef {Record<keyof Services, any>} Dependencies
@@ -47,6 +49,8 @@ const registerRegistryForCleanup = (registry) => {
 };
 
 const registriesContent = new WeakMap();
+/** @type {App | null} */
+let currentApp = null;
 /** @type {OdooEnv | null} */
 let currentEnv = null;
 
@@ -57,30 +61,6 @@ afterEach(() => restoreRegistry(registry));
 //-----------------------------------------------------------------------------
 // Exports
 //-----------------------------------------------------------------------------
-
-let currentPluginManager = null;
-beforeEach(() => (currentPluginManager = null));
-
-export function makeApp(config) {
-    if (!currentPluginManager) {
-        const app = new App(config);
-        currentPluginManager = app.pluginManager;
-        after(() => destroy(app));
-        return app;
-    }
-    const _config = { ...config };
-    _config.plugins = undefined; // shadow plugins to remove them
-    const app = new App(_config);
-    // note that this is gefoireux... pluginmanager could have been
-    // instantiated with a specific config, which is different from the
-    // config in _config.
-    app.pluginManager = currentPluginManager;
-    // this is also gefoireux... it kind of works if we have 2 Apps, but
-    // not if we have more
-    currentPluginManager.app = app;
-    after(() => destroy(app));
-    return app;
-}
 
 /**
  * Empties the given registry.
@@ -107,6 +87,53 @@ export function getService(name) {
 }
 
 /**
+ * @param {import("@odoo/owl").AppConfig} [config]
+ * @param {{
+ *  makeNew?: boolean;
+ * }} [options]
+ */
+export function getTestApp(config, options) {
+    if (currentApp?.destroyed) {
+        // Sanity check: the app might have been destroyed by a test
+        currentApp = null;
+    }
+    if (currentApp && !options?.makeNew) {
+        if (config?.templates) {
+            // Allows to add templates on the fly for existing apps. This is useful
+            // when coming from other helpers like 'mountWithCleanup' after an app
+            // has already been instantiated.
+            for (const [name, template] of Object.entries(config.templates)) {
+                currentApp.addTemplate(name, template);
+            }
+        }
+        return currentApp;
+    }
+    const app = new App({
+        // Default values
+        customDirectives,
+        getTemplate,
+        globalValues,
+        plugins: services,
+        translatableAttributes: ["data-tooltip"],
+        translateFn: appTranslateFn,
+        // Given values
+        ...config,
+        // The following keys are forced to ensure validation of all tested components
+        dev: false,
+        test: true,
+    });
+    if (!currentApp) {
+        currentApp = app;
+        registerDebugInfo("app", app);
+    }
+    after(() => {
+        destroy(app);
+        currentApp = null;
+    });
+    return app;
+}
+
+/**
  * Makes a mock environment along with a mock server
  *
  * @param {Partial<OdooEnv>} [partialEnv]
@@ -114,7 +141,7 @@ export function getService(name) {
  *  makeNew?: boolean;
  * }} [options]
  */
-export async function makeMockEnv(partialEnv, options = {}) {
+export async function makeMockEnv(partialEnv, options) {
     if (currentEnv && !options?.makeNew) {
         throw new Error(
             `cannot create mock environment: a mock environment has already been declared`
@@ -125,10 +152,11 @@ export async function makeMockEnv(partialEnv, options = {}) {
         await makeMockServer();
     }
 
+    const app = getTestApp({}, options);
     const env = makeEnv();
     Object.assign(env, partialEnv, createDebugContext(env)); // This is needed if the views are in debug mode
 
-    registerDebugInfo("env", env);
+    app.env = env;
 
     if (!currentEnv) {
         currentEnv = env;
@@ -164,11 +192,6 @@ export async function makeMockEnv(partialEnv, options = {}) {
             }
         });
     }
-    const app =
-        options.app ||
-        makeApp({
-            plugins: services,
-        });
 
     await startServices(env, app);
 
