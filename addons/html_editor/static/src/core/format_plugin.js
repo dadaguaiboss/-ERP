@@ -219,13 +219,13 @@ export class FormatPlugin extends Plugin {
      * @param {Node[]} targetedNodes
      */
     removeFormats(formats, targetedNodes) {
-        const editableTargetedNodes = targetedNodes.filter(
-            this.dependencies.selection.isNodeEditable
+        const formatTargetedNodes = targetedNodes.filter(
+            this.dependencies.selection.isNodeFormattable
         );
         for (const format of formats) {
             if (
                 !formatsSpecs[format].removeStyle ||
-                !this.hasSelectionFormat(format, editableTargetedNodes)
+                !this.hasSelectionFormat(format, formatTargetedNodes)
             ) {
                 continue;
             }
@@ -279,7 +279,9 @@ export class FormatPlugin extends Plugin {
         const targetedTextNodes = targetedNodes.filter(
             (node) =>
                 node.matches?.(PROTECTED_QWEB_SELECTOR) ||
-                (isTextNode(node) && (isVisibleTextNode(node) || isZWS(node)))
+                (isTextNode(node) &&
+                    (isVisibleTextNode(node) || isZWS(node)) &&
+                    this.dependencies.selection.isNodeFormattable(node))
         );
         const isFormatted = formatsSpecs[format].isFormatted;
         return targetedTextNodes.some((n) => isFormatted(n, { editable: this.editable }));
@@ -301,8 +303,7 @@ export class FormatPlugin extends Plugin {
             (node) =>
                 isTextNode(node) &&
                 !isNonFormattedWhiteSpaces(node) &&
-                this.dependencies.selection.isNodeEditable(node) &&
-                (this.checkPredicates("is_formattable_node_predicates", node) ?? true)
+                this.dependencies.selection.isNodeFormattable(node)
         );
         return (
             targetedTextNodes.length &&
@@ -316,18 +317,18 @@ export class FormatPlugin extends Plugin {
     }
 
     hasAnyFormat(targetedNodes) {
-        const editableTargetedNodes = targetedNodes.filter(
-            this.dependencies.selection.isNodeEditable
+        const formatTargetedNodes = targetedNodes.filter((node) =>
+            this.dependencies.selection.isNodeFormattable(node)
         );
         for (const format of Object.keys(formatsSpecs)) {
             if (
                 formatsSpecs[format].removeStyle &&
-                this.hasSelectionFormat(format, editableTargetedNodes)
+                this.hasSelectionFormat(format, formatTargetedNodes)
             ) {
                 return true;
             }
         }
-        return editableTargetedNodes.some(
+        return formatTargetedNodes.some(
             (node) => this.checkPredicates("has_format_predicates", node) ?? false
         );
     }
@@ -346,7 +347,8 @@ export class FormatPlugin extends Plugin {
         if (
             anchorElement === focusElement &&
             !isContentEditable(anchorElement) &&
-            !closestElement(anchorElement, PROTECTED_QWEB_SELECTOR)
+            !closestElement(anchorElement, PROTECTED_QWEB_SELECTOR) &&
+            !this.dependencies.selection.isNodeFormattable(anchorElement)
         ) {
             return;
         }
@@ -395,13 +397,11 @@ export class FormatPlugin extends Plugin {
                             (n.nodeName === "BR" &&
                                 (isFakeLineBreak(n) ||
                                     previousLeaf(n, closestBlock(n))?.nodeName === "BR"))) &&
-                        isContentEditable(n)
+                        this.dependencies.selection.isNodeFormattable(n)
                 )
         );
         const unformattedTextNodes = selectedTextNodes.filter(
-            (n) =>
-                !formattedNodes.has(n) &&
-                (this.checkPredicates("is_formattable_node_predicates", n) ?? true)
+            (n) => !formattedNodes.has(n) && this.dependencies.selection.isNodeFormattable(n)
         );
         const formatSpec = formatsSpecs[formatName];
         for (const node of unformattedTextNodes) {
