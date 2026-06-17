@@ -17,6 +17,7 @@ export class CookiesBarOptionPlugin extends Plugin {
             SelectLayoutAction,
         },
         immutable_link_selectors: [".o_cookies_bar_text_policy", ".o_cookies_bar_toggle"],
+        is_unremovable_selectors: ["#cookies-consent-essential", "#cookies-consent-all"],
     };
 
     setup() {
@@ -37,6 +38,7 @@ export class SelectLayoutAction extends BuilderAction {
             websiteId: this.services.website.currentWebsite.id,
         });
         const contentEl = editingElement.querySelector(".modal-content");
+        const currentSectionEl = contentEl.querySelector("section");
 
         // The selectors' order is significant since some selectors
         // may be nested within others, and we want to preserve the
@@ -71,7 +73,7 @@ export class SelectLayoutAction extends BuilderAction {
             }
         }
 
-        contentEl.replaceChildren(templateEl);
+        contentEl.replaceChild(templateEl, currentSectionEl);
 
         switch (layout) {
             case "discrete":

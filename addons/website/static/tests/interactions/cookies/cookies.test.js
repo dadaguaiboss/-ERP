@@ -35,7 +35,7 @@ function getCookiesBarTemplate(withToggleButton = false) {
                         aria-modal="true" role="dialog">
                     <div class="modal-dialog s_popup_size_full">
                         <div class="modal-content oe_structure">
-                            <section>
+                            <section class="o_colored_level o_cc o_cc1 pe-5">
                                 <div class="container">
                                     <p>
                                         <a href="#" id="cookies-consent-essential" role="button" class="js_close_popup btn btn-outline-primary">Only essentials</a>
@@ -43,6 +43,7 @@ function getCookiesBarTemplate(withToggleButton = false) {
                                     </p>
                                 </div>
                             </section>
+                            <button type="button" class="btn-close o_cookies_bar_close position-absolute top-0 end-0 mt-3 me-3" aria-label="Close"></button>
                         </div>
                     </div>
                 </div>
@@ -95,6 +96,21 @@ test("consent for optional cookies given if click on #cookies-consent-all", asyn
     expect(cookie.get("website_cookies_bar")).toMatch(
         /^\{"required": true, "optional": true, "ts": \d+\}$/
     );
+});
+
+test("closing the cookies bar dismisses it temporarily without saving consent", async () => {
+    const { core } = await startInteractions(getCookiesBarTemplate());
+    expect(core.interactions).toHaveLength(1);
+    const cookiesBarEl = queryOne("#website_cookies_bar .modal");
+    await waitFor(cookiesBarEl, { visible: true });
+    await click(".o_cookies_bar_close");
+    expect(cookiesBarEl).not.toBeVisible();
+    expect(cookie.get("website_cookies_bar")).toBe(undefined);
+    core.stopInteractions();
+    await core.startInteractions();
+    expect(core.interactions).toHaveLength(1);
+    await waitFor(cookiesBarEl, { visible: true });
+    expect(cookiesBarEl).toBeVisible();
 });
 
 test("cookies bar can be toggled, allowing optional cookies consent to be updated", async () => {
