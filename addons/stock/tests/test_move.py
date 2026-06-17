@@ -6949,3 +6949,22 @@ class TestStockMove(TestStockCommon):
         self.assertIn(lot_1, picking.move_ids[0].lot_ids)
         self.assertIn(lot_2, picking.move_ids[0].lot_ids)
         self.assertIn(lot_3, picking.move_ids[0].lot_ids)
+
+    def test_open_reference_opens_picking_for_inventory_loss(self):
+        """Inventory loss moves without scrap_id should open the picking, not scrap."""
+        self.picking_type_out.default_location_dest_id = self.env['stock.location'].create({
+            'name': 'Office supplies consumption',
+            'usage': 'inventory',
+        })
+        view = self.env['stock.picking'].create({
+            'picking_type_id': self.picking_type_out.id,
+            'partner_id': self.partner_1.id,
+            'move_ids': [
+                Command.create({
+                    'product_id': self.productA.id,
+                    'product_uom_qty': 1.0,
+                }),
+            ],
+        }).move_ids.action_open_reference()
+        self.assertTrue(view['res_id'])
+        self.assertEqual(view['res_model'], 'stock.picking')
