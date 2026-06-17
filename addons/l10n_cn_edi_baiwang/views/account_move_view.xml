@@ -22,7 +22,7 @@
                         invisible="state != 'draft' or move_type != 'out_refund' or not l10n_cn_baiwang_red_form_required or l10n_cn_baiwang_state in ('sent', 'issued')"/>
             </xpath>
 
-            <xpath expr="//button[@name='action_post' and @string='Confirm']" position="attributes">
+            <xpath expr="//button[@name='action_post']" position="attributes">
                 <attribute name="invisible">hide_post_button or move_type == 'entry' or display_inactive_currency_warning or (l10n_cn_baiwang_red_form_required and l10n_cn_baiwang_state != 'issued')</attribute>
             </xpath>
 
