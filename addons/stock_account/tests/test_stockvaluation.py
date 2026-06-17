@@ -3577,3 +3577,48 @@ class TestStockValuation(TestStockValuationCommon):
             {'account_id': self.product_standard.with_company(self.other_company).categ_id.account_stock_variation_id.id,            'debit': 0.0, 'credit': 30.0},
             {'account_id': self.product_standard.with_company(self.other_company).categ_id.property_stock_valuation_account_id.id,   'debit': 30, 'credit': 0.0}
         ])
+
+    def test_update_standard_price_with_limited_access_users(self):
+        """ Ensure that custom record rules do not impact the standard_price compute """
+        product = self.product_fifo
+        product.standard_price = 1.0
+
+        # Create Location B
+        location_b = self.env['stock.location'].create({
+            'name': 'Location B',
+            'usage': 'internal',
+            'location_id': self.stock_location.id,
+        })
+
+        self.env['stock.quant']._update_available_quantity(product, self.stock_location, 10.0)
+        self.env['stock.quant']._update_available_quantity(product, location_b, 100.0)
+
+        self.assertEqual(product.total_value, 110)
+
+        # Create a record rule so that inventory user doesn't have access to StockQuant records in location B
+        self.env['ir.rule'].create({
+            'name': 'Forbid Quant Access of Location B for Inventory Users',
+            'model_id': self.env['ir.model']._get_id('stock.quant'),
+            'domain_force': f"[('location_id', '!=', {location_b.id})]",
+            'groups': [Command.set(self.env.ref('stock.group_stock_user').ids)],
+        })
+
+        self.assertEqual(product.with_user(self.inventory_user).qty_available, 10)
+        self.assertEqual(product.with_user(self.inventory_user).total_value, 110)
+
+        # Out move of 1 by inventory user
+        out_move = self.env['stock.move'].create({
+            'location_id': self.stock_location.id,
+            'location_dest_id': self.customer_location.id,
+            'product_id': product.id,
+            'product_uom': self.uom.id,
+            'product_uom_qty': 1.0,
+        })
+        out_move._action_confirm()
+        out_move._action_assign()
+        out_move.move_line_ids.quantity = 1
+        out_move.picked = True
+        out_move.with_user(self.inventory_user)._action_done()
+
+        # Ensure that we didn't do 109 / 9 to compute the price
+        self.assertEqual(product.standard_price, 1.0)
