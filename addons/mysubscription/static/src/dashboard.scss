@@ -1,18 +1,33 @@
 .o_mysub_shadow_card {
     cursor: pointer;
-    /* box-shadow: 0 .125rem .25rem rgba(0,0,0,.075); */
-    /* transition: box-shadow 0.2s ease-in-out; */
-    /* border: 0; */
 
     &:hover {
-        /* box-shadow: 0 1rem 3rem rgba(0,0,0,.175); */
 		border: 1px solid $o-brand-odoo;
         box-shadow: 0 .125rem .25rem rgba(0,0,0,.075);
-        /* transition: box-shadow 0.2s ease-in-out; */
     }
 }
 
-.o_mysub_current_plan {
-	border: 1px solid $o-brand-odoo;
-    box-shadow: 0 .125rem .25rem rgba(0,0,0,.075);
-}
+.o_mysubscription {
+    font-size: 16px;
+    --gutter-x: 32px;
+    --gutter-y: 0;
+    width: 100%;
+    padding-right: calc(var(--gutter-x) * .5);
+    padding-left: calc(var(--gutter-x) * .5);
+    margin-right: auto;
+    margin-left: auto;
+
+    /* --title-color-blue: #1BB6F9; */
+    --title-color-blue: #007e83;
+    --subtitle-font-size: 24px;
+
+    .o_mysub_title {
+        color: var(--title-color-blue) !important;
+    }
+    h2 {
+        font-size: var(--subtitle-font-size) !important;
+    }
+    h3 {
+        font-size: var(--subtitle-font-size) !important;
+    }
+ }

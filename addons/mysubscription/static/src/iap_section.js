@@ -8,14 +8,7 @@ class IapContainer extends Component {
         account: t.object({
             action: t.object(),
             balance: t.string(),
-            credit_url: t.customValidator(t.string, (url) => {
-                try {
-                    new URL(url);
-                    return true;
-                } catch (err) {
-                    return false;
-                }
-            }),
+            credit_url: t.string(),
             data: t.string(),
             description: t.string(),
             name: t.string(),

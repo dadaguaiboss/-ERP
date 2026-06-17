@@ -20,10 +20,13 @@ export class PlanSection extends Component {
         this.state = proxy({buttonText: "Submit"});
         this.dashboardState = plugin(DashboardPlugin).state;
 
-        this.hrefEnterprisePlan = "https://www.odoo.com/pricing";
-        this.hrefCommunityPlan = this.dashboardState.hasSubscription
-            ? "https://www.odoo.com/page/editions"
-            : "https://accounts.odoo.com/my/home";
+        this.hrefCommunityPlan = "https://www.odoo.com/page/editions";
+    }
+
+    get hrefEnterprisePlan() {
+        return this.dashboardState.hasSubscription
+            ? "https://accounts.odoo.com/my/home"
+            : "https://www.odoo.com/pricing";
     }
 
     get enterprisePlanButtons() {
@@ -91,22 +94,4 @@ export class PlanSection extends Component {
     openSubscriptionDialog() {
         this.dialog.add(SubscriptionDialog, {});
     }
-
-    // async onCodeSubmit() {
-    //     const enterpriseCode = this.inputRef().value;
-    //     if (!enterpriseCode) {
-    //         return;
-    //     }
-    //     await this.subscription.submitCode(enterpriseCode);
-    //     if (this.subscription.lastRequestStatus === "success") {
-    //         console.log("SUCCESS");
-    //     } else {
-    //         console.log("NOT A SUCCESS");
-    //         this.state.buttonText = "Retry";
-    //     }
-    // }
-
-    // showSubscriptionCode() {
-    //     return !this.dashboardState.hasSubscription;
-    // }
 }

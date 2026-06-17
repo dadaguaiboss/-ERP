@@ -3,7 +3,7 @@
         <Dialog title="this.title" size="'md'">
 
             <t t-if="this.props.action === 'drop'">
-                <h4>You are going to definitively delete <span t-out="this.props.dbName" class="text-danger"/>.</h4>
+                <h3>You are going to definitively delete <span t-out="this.props.dbName" class="text-danger"/>.</h3>
                 <div class="mb-3">All the data for this database will be deleted for all the users and cannot be restored.</div>
                 <div>We advise you to <a t-on-click="this.onBackupBeforeDrop" href="#">backup your database</a> before deleting it.</div>
                 <hr/>

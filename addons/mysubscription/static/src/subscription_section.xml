@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
 
     <t t-name="mysubscription.SubscriptionSection" owl="1">
-        <h1 class="text-primary mb-3">My Subscription</h1>
+        <h1 class="text-primary mb-3 o_mysub_title">My Subscription</h1>
         <div class="row gx-5 mb-3">
             <div class="col-lg-3">
                 <div class="d-flex flex-column mb-2">

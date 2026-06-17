@@ -4,11 +4,11 @@
     <t t-name="mysubscription.PlanBox">
         <div class="col-md-6">
 
-            <div t-attf-class="card {{this.isCurrentPlan ? 'border-primary border-3' : ''}} mb-3 p-3 rounded-3 h-100 "
+            <div t-attf-class="card {{this.isCurrentPlan ? 'border-primary' : ''}} mb-3 p-3 rounded-5 h-100 cursor-pointer"
                 t-on-click="this.props.onClickPlan"
             >
                 <div class="d-flex justify-content-between mb-3">
-                    <h2 class="mb-0 text-primary" t-out="this.props.title"/>
+                    <h2 t-attf-class="mb-0 {{this.props.id === 'community' ? 'o_mysub_title' : 'text-primary'}}" t-out="this.props.title"/>
                 </div>
 
                 <t t-set="content" t-value="this.props.content"/>
@@ -26,7 +26,7 @@
                 <div class="mt-auto d-flex flex-column flex-sm-row align-items-center">
                     <div class="d-flex flex-column align-items-start">
                         <div class="fw-bold fs-4">
-                            <h2 class="text-primary p-0 m-0 fw-bold" t-out="this.price"/>
+                            <h2 class="p-0 m-0 fw-bold o_mysub_title" t-out="this.price"/>
                         </div>
                     </div>
 

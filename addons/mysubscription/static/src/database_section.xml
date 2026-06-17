@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
 
     <t t-name="mysubscription.DatabaseSection" owl="1">
-        <h1 class="text-primary mb-3">Database</h1>
+        <h1 class="text-primary mb-3 o_mysub_title">Database</h1>
         <div class="row gx-5 mb-3">
 
             <DashboardBlock subtitle.translate="Selection" t-if="this.showDatabaseSelector">
@@ -66,7 +66,7 @@
 
         <hr class="my-4 text-muted opacity-25"/>
 
-        <h1 class="text-primary mb-3">Cancel Subscription</h1>
+        <h1 class="text-primary mb-3 o_mysub_title">Cancel Subscription</h1>
         <div class="row gx-5 mb-3">
             <div class="col-lg-12">
                 <div class="alert alert-danger" role="alert">
