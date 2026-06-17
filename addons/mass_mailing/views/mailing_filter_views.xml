@@ -52,7 +52,7 @@
                             </div>
                             <div class="flex-grow-1 d-flex flex-column justify-content-center" style="min-width: 0; flex-basis: 0;">
                                 <div class="d-flex flex-column justify-content-start">
-                                    <span class="fs-6">Recipients</span>
+                                    <span class="text-muted fs-6">Recipients</span>
                                     <div class="d-flex align-items-center">
                                         <i class="fa fa-bullseye me-1" title="Recipient Model" aria-hidden="true"/>
                                         <span class="fs-5 text-truncate"><field name="mailing_model_id"/></span>
@@ -61,7 +61,7 @@
                             </div>
                             <div class="flex-grow-1 d-flex flex-column justify-content-center" style="min-width: 0; flex-basis: 0;">
                                 <div class="d-flex flex-column justify-content-start">
-                                    <span class="fs-6">Created by</span>
+                                    <span class="text-muted fs-6">Created by</span>
                                     <div class="d-flex align-items-center">
                                         <field name="create_uid" widget="many2one_avatar_user" options="{'display_avatar_name': True}"/>
                                     </div>
@@ -70,7 +70,7 @@
                             <div class="flex-grow-1 d-flex flex-column justify-content-center" style="min-width: 0; flex-basis: 0;">
                                 <a class="d-block text-decoration-none lh-sm" tabindex="-1" name="action_view_mailings" type="object">
                                     <span class="fs-4 fw-normal d-block"><field name="mailing_count"/></span>
-                                    <i class="fa fa-paper-plane-o me-1" aria-hidden="true"/>
+                                    <i class="text-muted fa fa-paper-plane-o me-1" aria-hidden="true"/>
                                     <span class="text-muted fs-5">Mailings</span>
                                 </a>
                             </div>

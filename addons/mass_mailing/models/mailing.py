@@ -183,7 +183,6 @@ class MailingMailing(models.Model):
     mailing_filter_ids = fields.Many2many(
         'mailing.filter', 'mail_mass_mailing_filter_rel', 'mailing_mailing_id', 'mailing_filter_id', compute='_compute_mailing_filter_ids',
         readonly=False, store=True, string="Dynamic Lists", domain="[('mailing_model_name', '=', mailing_model_name)]")
-    mailing_filter_domain = fields.Char('Filter domain', compute='_compute_mailing_filter_domain')
     # A/B Testing
     ab_testing_completed = fields.Boolean(related='campaign_id.ab_testing_completed')
     ab_testing_description = fields.Html('A/B Testing Description', compute="_compute_ab_testing_description")
@@ -448,12 +447,6 @@ class MailingMailing(models.Model):
             elif mailing.reply_to_mode == 'update':
                 mailing.reply_to = False
 
-    @api.depends('mailing_domain')
-    def _compute_mailing_filter_domain(self):
-        # The resulting domain is the union of the all the domains of the provided filters
-        for mailing in self:
-            mailing.mailing_filter_domain = repr(Domain.OR(literal_eval(mailing_filter.mailing_domain) for mailing_filter in mailing.mailing_filter_ids))
-
     @api.depends('mailing_model_id')
     def _compute_mailing_model_real(self):
         for mailing in self:
@@ -475,7 +468,7 @@ class MailingMailing(models.Model):
             if not mailing.mailing_model_id:
                 mailing.mailing_domain = ''
             elif mailing.mailing_filter_ids:
-                mailing.mailing_domain = mailing.mailing_filter_domain
+                mailing.mailing_domain = repr(Domain.OR(literal_eval(mailing_filter.mailing_domain) for mailing_filter in mailing.mailing_filter_ids))
             else:
                 mailing.mailing_domain = repr(mailing._get_default_mailing_domain() or [])
 

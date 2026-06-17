@@ -302,7 +302,7 @@ class TestMassMailValues(MassMailCommon):
         self.assertEqual(literal_eval(mailing.mailing_domain), literal_eval(filter_3_domain))
         filter_3.unlink()  # delete the filter record
         self.assertFalse(mailing.mailing_filter_ids, "Should unset filter if it is deleted")
-        self.assertEqual(literal_eval(mailing.mailing_domain), literal_eval(filter_3_domain), "Should still have the same domain")
+        self.assertNotEqual(literal_eval(mailing.mailing_domain), literal_eval(filter_3_domain), "Deleting a dynamic list should unset its domain from the mailing")
 
     @users('user_marketing')
     def test_mailing_computed_fields_default(self):
