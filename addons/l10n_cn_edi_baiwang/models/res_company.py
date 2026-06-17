@@ -9,12 +9,6 @@ class ResCompany(models.Model):
     # Fields declaration
     # ------------------
 
-    # Baiwang API credentials
-    l10n_cn_baiwang_app_key = fields.Char(string="App Key")
-    l10n_cn_baiwang_app_secret = fields.Char(string="App Secret")
-    l10n_cn_baiwang_username = fields.Char(string="Username")
-    l10n_cn_baiwang_password = fields.Char(string="Password")
-    l10n_cn_baiwang_salt = fields.Char(string="Salt", help="User salt for password hashing (provided during Baiwang account setup)")
     l10n_cn_baiwang_org_auth_code = fields.Char(
         string="Org Auth Code",
         help="Unique enterprise identifier issued by Baiwang. Required for third-party apps; "

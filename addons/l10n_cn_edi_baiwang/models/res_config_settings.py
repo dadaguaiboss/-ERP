@@ -18,11 +18,6 @@ class ResConfigSettings(models.TransientModel):
     l10n_cn_edi_mode = fields.Selection(related="company_id.l10n_cn_edi_mode", readonly=False)
     l10n_cn_edi_company_vat = fields.Char(string="Company Tax ID", related="company_id.vat")
     l10n_cn_accept_processing = fields.Boolean()
-    l10n_cn_baiwang_app_key = fields.Char(related="company_id.l10n_cn_baiwang_app_key", readonly=False)
-    l10n_cn_baiwang_app_secret = fields.Char(related="company_id.l10n_cn_baiwang_app_secret", readonly=False)
-    l10n_cn_baiwang_username = fields.Char(related="company_id.l10n_cn_baiwang_username", readonly=False)
-    l10n_cn_baiwang_password = fields.Char(related="company_id.l10n_cn_baiwang_password", readonly=False)
-    l10n_cn_baiwang_salt = fields.Char(related="company_id.l10n_cn_baiwang_salt", readonly=False)
     l10n_cn_baiwang_org_auth_code = fields.Char(related="company_id.l10n_cn_baiwang_org_auth_code", readonly=False)
     l10n_cn_baiwang_subscription_status = fields.Selection(
         related="company_id.l10n_cn_baiwang_subscription_status",
