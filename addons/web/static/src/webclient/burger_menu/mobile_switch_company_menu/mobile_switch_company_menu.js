@@ -8,12 +8,16 @@ export class MobileSwitchCompanyMenu extends SwitchCompanyMenu {
         this.state.isOpen = false;
     }
 
+    get isCollapsible() {
+        return this.allowedCompaniesWithAncestorsCount > 9;
+    }
+
     get show() {
-        return !this.hasLotsOfCompanies || this.state.isOpen === true;
+        return !this.isCollapsible || this.state.isOpen;
     }
 
     toggleCollapsible() {
-        if (this.hasLotsOfCompanies) {
+        if (this.isCollapsible) {
             this.state.isOpen = !this.state.isOpen;
         }
     }
