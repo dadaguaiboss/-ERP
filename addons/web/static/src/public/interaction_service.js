@@ -66,7 +66,6 @@ class InteractionService {
                 env: this.env,
                 dev: this.env.debug,
                 translateFn: appTranslateFn,
-                warnIfNoStaticProps: this.env.debug,
                 translatableAttributes: ["data-tooltip"],
             };
             this.owlApp = new App(appConfig);

@@ -1,18 +1,11 @@
-import { after, destroy, getFixture, queryFirst, queryOne } from "@odoo/hoot";
+import { after, getFixture, queryFirst, queryOne } from "@odoo/hoot";
 import { App, Component, onWillDestroy, xml } from "@odoo/owl";
-import { appTranslateFn } from "@web/core/l10n/translation";
 import { MainComponentsContainer } from "@web/core/main_components_container";
 import { getPopoverForTarget } from "@web/core/popover/popover";
-import { getTemplate as defaultGetTemplate } from "@web/core/templates";
 import { isIterable } from "@web/core/utils/arrays";
 import { patch } from "@web/core/utils/patch";
-import {
-    customDirectives as defaultCustomDirectives,
-    globalValues as defaultGlobalValues,
-} from "@web/env";
-import { getMockEnv, makeApp, makeMockEnv } from "./env_test_helpers";
+import { getMockEnv, getTestApp, makeMockEnv } from "./env_test_helpers";
 import { patchWithCleanup } from "./patch_test_helpers";
-import { services } from "@web/core/services";
 
 import { makeMockServer, MockServer } from "./mock_server/mock_server";
 
@@ -119,17 +112,11 @@ export async function mountWithCleanup(ComponentClass, options) {
     const {
         componentEnv,
         containerEnv,
-        customDirectives = defaultCustomDirectives,
         env,
         fixtureClassName = "o_web_client",
-        getTemplate = defaultGetTemplate,
-        globalValues = defaultGlobalValues,
         noMainContainer,
         props,
         target,
-        templates,
-        translatableAttributes,
-        translateFn = appTranslateFn,
     } = options || {};
 
     // Fixture
@@ -155,23 +142,12 @@ export async function mountWithCleanup(ComponentClass, options) {
         await makeMockServer();
     }
 
-    const app = makeApp({
-        customDirectives,
-        getTemplate,
-        globalValues,
+    const app = getTestApp({
         name: `TEST: ${ComponentClass.name}`,
-        templates,
-        translatableAttributes,
-        translateFn,
-        // The following keys are forced to ensure validation of all tested components
-        dev: false,
-        test: true,
-        plugins: services,
-        warnIfNoStaticProps: true,
+        ...options,
     });
-    const commonEnv = env || getMockEnv() || (await makeMockEnv({}, { app }));
-    after(() => destroy(app));
 
+    const commonEnv = env || getMockEnv() || (await makeMockEnv());
     const componentRoot = app.createRoot(ComponentClass, {
         env: Object.assign(Object.create(commonEnv), componentEnv),
         props,

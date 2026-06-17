@@ -48,11 +48,12 @@ export {
     clearRegistry,
     getMockEnv,
     getService,
+    getTestApp,
     makeDialogMockEnv,
     makeMockEnv,
+    mockOffline,
     mockService,
     restoreRegistry,
-    mockOffline,
 } from "./_framework/env_test_helpers";
 export {
     clickKanbanLoadMore,

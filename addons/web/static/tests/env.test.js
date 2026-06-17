@@ -1,7 +1,13 @@
 import { after, beforeEach, describe, expect, getFixture, test } from "@odoo/hoot";
 import { Deferred, tick } from "@odoo/hoot-mock";
-import { App, Component, signal, xml } from "@odoo/owl";
-import { allowTranslations, clearRegistry, makeMockEnv, patchWithCleanup } from "@web/../tests/web_test_helpers";
+import { Component, signal, xml } from "@odoo/owl";
+import {
+    allowTranslations,
+    clearRegistry,
+    getTestApp,
+    makeMockEnv,
+    patchWithCleanup,
+} from "@web/../tests/web_test_helpers";
 
 import { registry } from "@web/core/registry";
 import { services } from "@web/core/services";
@@ -12,8 +18,7 @@ describe.current.tags("headless");
 const servicesRegistry = registry.category("services");
 
 function _startServices(env) {
-    const app = new App({ plugins: services });
-    return startServices(env, app);
+    return startServices(env, getTestApp());
 }
 
 beforeEach(() => {
@@ -21,8 +26,8 @@ beforeEach(() => {
     // ideally, should not be done like this, we should simply start odoo with
     // the services that we want. but for now, it will do
     patchWithCleanup(services, {
-        _items: signal.Array([])
-    })
+        _items: signal.Array([]),
+    });
 });
 
 /**
