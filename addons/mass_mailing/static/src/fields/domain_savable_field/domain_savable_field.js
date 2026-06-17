@@ -3,8 +3,8 @@ import { proxy } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import { useRecordObserver } from "@web/model/relational_model/utils";
-import { FormViewDialog } from "@web/views/view_dialogs/form_view_dialog";
 import { registry } from "@web/core/registry";
+import { MassMailingFormViewDialog } from "../../components/mass_mailing_form_view_dialog/mass_mailing_form_view_dialog";
 
 /**
  * Domain field that provides a save button which allows
@@ -47,7 +47,7 @@ export class DomainSavableField extends DomainField {
     _getActionContext() {
         return {
             ...this.props.context,
-            form_view_ref: "mass_mailing.mailing_filter_view_form_simplified_save",
+            form_view_ref: "mass_mailing.mailing_filter_view_form_simplified_edit",
             default_mailing_model_id: this.props.record.data[this.props.model_id]?.id,
             default_mailing_domain: this.getDomain(),
         };
@@ -65,15 +65,16 @@ export class DomainSavableField extends DomainField {
         if (!record.resId || record.isDirty) {
             await record.save();
         }
-        this.dialogService.add(FormViewDialog, {
+        this.dialogService.add(MassMailingFormViewDialog, {
             title: "Save As a Dynamic List",
             resModel: "mailing.filter",
             context: this._getActionContext(),
-            onRecordSaved: (record) => {
-                if (record._saveForLater) {
-                    this.notification.add(_t("List created successfully!"), { type: "success" });
-                    return;
-                }
+            onRecordSavedForLater: async () => {
+                this.notification.add(_t("Dynamic List saved!"), { type: "success" });
+                await this.props.record.load();
+                return;
+            },
+            onRecordSaved: async (record) => {
                 this.props.record.update({ mailing_filter_ids: [[4, record.resId]] });
             },
         });

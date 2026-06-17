@@ -8,21 +8,23 @@ import { useOpenMany2XRecord } from "@web/views/fields/relational_utils";
 export class MassMailingMany2ManyTagsField extends Many2ManyTagsField {
     setup() {
         super.setup();
-        this.openMany2xRecord = useOpenMany2XRecord({
+        const openMany2xRecord = useOpenMany2XRecord({
             resModel: this.relation,
             activeActions: {
                 create: false,
                 write: true,
             },
             onRecordSaved: async (record) => {
-                await this.props.record.save();
                 const records = this.props.record.data[this.props.name].records;
-                return Promise.all([
-                    records.find((r) => r.resId === record.resId).load(),
-                    this.props.record.load(),
-                ]);
+                const resPromise = records.find((r) => r.resId === record.resId).load();
+                resPromise.then(() => this.props.record.load());
+                return resPromise;
             },
         });
+        this.openMany2xRecord = async (options) => {
+            await this.props.record.save();
+            return openMany2xRecord(options);
+        };
     }
 }
 
