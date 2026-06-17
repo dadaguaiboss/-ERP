@@ -1,2 +1,3 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_l10n_cn_edi_document_accountant,l10n_cn_edi.document.accountant,model_l10n_cn_edi_document,account.group_account_invoice,1,1,1,1
+l10n_cn_edi_baiwang.access_l10n_cn_edi_tax_category,access_l10n_cn_edi_tax_category,l10n_cn_edi_baiwang.model_l10n_cn_edi_tax_category,base.group_user,1,0,0,0

@@ -269,7 +269,7 @@ class AccountMove(models.Model):
                 'goodsLineNo': index,
                 'invoiceLineNature': '0',  # 0=normal line
                 'goodsName': line.product_id.name or line.name or '',
-                'goodsCode': line.product_id.l10n_cn_tax_category_code or '1010101070000000000',
+                'goodsCode': line.product_id.l10n_cn_tax_category_id.code or '1010101070000000000',
                 'goodsTaxRate': tax_rate,
                 'goodsTotalPrice': round(line.price_subtotal, 2),
                 'goodsTotalTax': round(line.price_total - line.price_subtotal, 2),
@@ -450,7 +450,7 @@ class AccountMove(models.Model):
             line_data = {
                 'originalInvoiceDetailNo': index,
                 'goodsLineNo': index,
-                'goodsCode': line.product_id.l10n_cn_tax_category_code or '1010101070000000000',
+                'goodsCode': line.product_id.l10n_cn_tax_category_id.code or '1010101070000000000',
                 'goodsName': line.product_id.name or line.name or '',
                 'goodsSimpleName': '',
                 'projectName': line.product_id.name or line.name or '',

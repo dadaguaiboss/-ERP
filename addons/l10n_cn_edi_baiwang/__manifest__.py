@@ -21,7 +21,7 @@ Features:
         'data/ir_cron.xml',
 
         'security/ir.model.access.csv',
-
+        'data/l10n_cn_edi.tax.category.csv',
         'views/account_move_view.xml',
         'views/account_move_reversal_view.xml',
         'views/product_template_view.xml',
