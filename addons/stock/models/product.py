@@ -189,8 +189,12 @@ class ProductProduct(models.Model):
             owners = self.env.context['owners']
             if owners:
                 domain_quant += [('owner_id', 'in', self.env.context['owners'])]
+                domain_move_in += [('restrict_partner_id', 'in', self.env.context['owners'])]
+                domain_move_out += [('restrict_partner_id', 'in', self.env.context['owners'])]
             else:
                 domain_quant += [('owner_id', '=', False)]
+                domain_move_in += [('restrict_partner_id', '=', False)]
+                domain_move_out += [('restrict_partner_id', '=', False)]
         if package_id is not None:
             domain_quant += [('package_id', '=', package_id)]
         if dates_in_the_past:
