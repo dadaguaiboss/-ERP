@@ -2,8 +2,16 @@
 <templates id="template" xml:space="preserve">
 
     <t t-name="point_of_sale.ActionpadWidget">
+<<<<<<< 51228d1fae3d6862972b2b5f0019bf857212f5c6
         <div class="actionpad d-flex flex-column" t-att-class="{'gap-2': showFastPaymentMethods || ui.isSmall}">
             <div t-if="ui.isSmall" class="d-flex gap-2">
+||||||| 93fd8d526cc03f31cb5d860f90c08e5fedf43f6c
+        <div class="actionpad d-flex flex-column gap-2">
+            <div t-if="ui.isSmall" class="d-flex gap-2">
+=======
+        <div class="actionpad d-flex flex-column gap-2">
+            <div t-if="this.pos.isSmallProductScreen" class="d-flex gap-2">
+>>>>>>> 18ed21f2b14d1f95b33777efb8055c45e128e802
                 <BackButton t-if="!props.showActionButton and pos.showBackButton()" onClick="() => pos.onClickBackButton()"/>
                 <t t-if="props.onClickMore">
                     <SelectPartnerButton partner="props.partner"/>

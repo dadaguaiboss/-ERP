@@ -47,6 +47,7 @@ import { logPosMessage } from "../utils/pretty_console_log";
 import { initLNA } from "../utils/init_lna";
 import { SnoozedProductTracker } from "@point_of_sale/app/models/utils/snooze_tracker";
 import { Domain } from "@web/core/domain";
+import { SIZES } from "@web/core/ui/ui_service";
 
 const { DateTime } = luxon;
 export const CONSOLE_COLOR = "#F5B427";
@@ -2979,6 +2980,16 @@ export class PosStore extends WithLazyGetterTrap {
         }
         return isSyncing;
     }
+<<<<<<< 51228d1fae3d6862972b2b5f0019bf857212f5c6
+||||||| 93fd8d526cc03f31cb5d860f90c08e5fedf43f6c
+}
+=======
+
+    get isSmallProductScreen() {
+        return this.ui.size < SIZES.MD;
+    }
+}
+>>>>>>> 18ed21f2b14d1f95b33777efb8055c45e128e802
 
     get isSelectedLineCombo() {
         return Boolean(this.selectedOrder?.getSelectedOrderline()?.isPartOfCombo());

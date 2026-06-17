@@ -2,14 +2,30 @@
 <templates id="template" xml:space="preserve">
     <t t-name="point_of_sale.ProductScreen">
         <div class="product-screen d-flex h-100">
-            <div t-att-class="{'flex-grow-1 w-100 mw-100': ui.isSmall, 'flex-shrink-0': !ui.isSmall, 'd-none': ui.isSmall and pos.mobile_pane !== 'left'}"
+            <div t-att-class="{'flex-grow-1 w-100 mw-100': this.pos.isSmallProductScreen, 'flex-shrink-0': !this.pos.isSmallProductScreen, 'd-none': this.pos.isSmallProductScreen and pos.mobile_pane !== 'left'}"
                 class="leftpane d-flex flex-column pb-2 border-end bg-view">
                 <OrderSummary />
                 <div class="pads px-2">
+<<<<<<< 51228d1fae3d6862972b2b5f0019bf857212f5c6
                     <div class="control-buttons d-flex justify-content-between gap-2 w-100 py-2">
                         <ControlButtons t-if="!ui.isSmall" onClickMore.bind="displayAllControlPopup"/>
                     </div>
                     <div class="subpads d-flex flex-column gap-2">
+||||||| 93fd8d526cc03f31cb5d860f90c08e5fedf43f6c
+                    <t t-if="!ui.isSmall">
+                        <div class="control-buttons d-flex justify-content-between gap-2 w-100 pt-2">
+                            <ControlButtons onClickMore.bind="displayAllControlPopup"/>
+                        </div>
+                    </t>
+                    <div class="subpads d-flex flex-column gap-2 pt-2">
+=======
+                    <t t-if="!this.pos.isSmallProductScreen">
+                        <div class="control-buttons d-flex justify-content-between gap-2 w-100 pt-2">
+                            <ControlButtons onClickMore.bind="displayAllControlPopup"/>
+                        </div>
+                    </t>
+                    <div class="subpads d-flex flex-column gap-2 pt-2">
+>>>>>>> 18ed21f2b14d1f95b33777efb8055c45e128e802
                         <Numpad t-if="!currentOrder?.isEmpty() and pos.getOrder()?.uiState.selected_orderline_uuid" class="'d-grid'" buttons="getNumpadButtons()" onClick.bind="onNumpadClick"/>
                         <ActionpadWidget 
                             partner="currentOrder?.getPartner()" 
@@ -22,9 +38,15 @@
                     </div>
                 </div>
             </div>
-            <div class="rightpane d-flex flex-grow-1 flex-column bg-secondary" t-if="!ui.isSmall || pos.mobile_pane === 'right'">
+            <div class="rightpane d-flex flex-grow-1 flex-column bg-secondary" t-if="!this.pos.isSmallProductScreen || pos.mobile_pane === 'right'">
                 <div class="position-relative d-flex flex-column flex-grow-1 overflow-hidden">
+<<<<<<< 51228d1fae3d6862972b2b5f0019bf857212f5c6
                     <CategorySelector t-if="pos.productToDisplayByCateg.length > 0 and (!ui.isSmall || !pos.scanning)" />
+||||||| 93fd8d526cc03f31cb5d860f90c08e5fedf43f6c
+                    <CategorySelector t-if="pos.productsToDisplay.length > 0 and (!ui.isSmall || !pos.scanning)" />
+=======
+                    <CategorySelector t-if="pos.productsToDisplay.length > 0 and (!this.pos.isSmallProductScreen || !pos.scanning)" />
+>>>>>>> 18ed21f2b14d1f95b33777efb8055c45e128e802
                     <BarcodeVideoScanner t-if="pos.scanning" t-props="barcodeVideoScannerProps" />
                     <div t-elif="pos.productToDisplayByCateg.length > 0" class="overflow-y-auto" t-on-scroll="onScroll">
                         <div t-foreach="pos.productToDisplayByCateg" t-as="productCateg" t-key="productCateg[0]" class="product-list d-grid gap-1 gap-lg-2 px-2 py-2">
@@ -66,7 +88,7 @@
                         <button class="btn btn-primary btn-lg lh-lg" t-on-click="onPressEnterKey">Search more</button>
                     </div>
                 </div>
-                <t t-if="ui.isSmall">
+                <t t-if="this.pos.isSmallProductScreen">
                     <div class="switchpane d-flex gap-2 p-2 border-top bg-view">
                         <button t-if="!pos.scanning" class="btn-switchpane pay-button btn btn-lg flex-grow-1" t-attf-class="{{ currentOrder.isEmpty() ? 'btn-secondary' : 'btn-primary' }}" t-on-click="() => this.pos.pay()">
                             <span class="d-block">Pay</span>
