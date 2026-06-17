@@ -21,6 +21,7 @@ import {
     tick,
     setInputFiles,
     waitFor,
+    destroy,
 } from "@odoo/hoot";
 import {
     Component,
@@ -1191,7 +1192,11 @@ test(`Form and subview with _view_ref contexts`, async () => {
     await contains(`.o_field_widget[name="product_id"] .o_external_button`, {
         visible: false,
     }).click();
-    expect.verifySteps(["get_record_default_action", "product get_views", "partner.type get_views"]);
+    expect.verifySteps([
+        "get_record_default_action",
+        "product get_views",
+        "partner.type get_views",
+    ]);
 });
 
 test(`Form and subsubview with only _view_ref contexts`, async () => {
@@ -13403,7 +13408,7 @@ test(`open x2many with non inline form view, delayed get_views, form destroyed`,
     expect(".o_dialog").toHaveCount(0);
 
     // destroy the form view while get_views is pending
-    form.__owl__.destroy();
+    destroy(form);
     def.resolve();
     await animationFrame();
 

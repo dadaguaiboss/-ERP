@@ -2,7 +2,7 @@ import { useRef } from "@web/owl2/utils";
 import { destroy, expect, getFixture, onError, test } from "@odoo/hoot";
 import { keyDown, keyUp, press, queryAllTexts, queryOne } from "@odoo/hoot-dom";
 import { animationFrame, mockUserAgent, tick } from "@odoo/hoot-mock";
-import { Component, xml, proxy } from "@odoo/owl";
+import { Component, xml, proxy, signal } from "@odoo/owl";
 import {
     contains,
     getService,
@@ -580,7 +580,6 @@ test("many components can register same hotkeys (call order matters)", async () 
 test("registrations and elements belong to the correct UI owner", async () => {
     class MyComponent1 extends Component {
         static template = xml`<div><button data-hotkey="b" t-on-click="this.onClick">b</button></div>`;
-        static props = ["*"];
         setup() {
             useHotkey("a", () => expect.step("MyComponent1 subscription"));
         }
@@ -591,7 +590,6 @@ test("registrations and elements belong to the correct UI owner", async () => {
 
     class MyComponent2 extends Component {
         static template = xml`<div t-custom-ref="active"><button data-hotkey="b" t-on-click="this.onClick">b</button></div>`;
-        static props = ["*"];
         setup() {
             useHotkey("a", () => expect.step("MyComponent2 subscription"));
             useActiveElement("active");
@@ -601,20 +599,33 @@ test("registrations and elements belong to the correct UI owner", async () => {
         }
     }
 
-    await mountWithCleanup(MyComponent1);
+    class Parent extends Component {
+        static components = { MyComponent1, MyComponent2 };
+        static template = xml`
+            <MyComponent1 />
+            <MyComponent2 t-if="this.showSecond()" />
+        `;
+
+        showSecond = showSecond;
+    }
+
+    const showSecond = signal(false);
+
+    await mountWithCleanup(Parent);
     await press("a");
     await press(["alt", "b"]);
     await tick();
     expect.verifySteps(["MyComponent1 subscription", "MyComponent1 [data-hotkey]"]);
 
-    const comp2 = await mountWithCleanup(MyComponent2);
+    showSecond.set(true);
+    await animationFrame();
     await press("a");
     await press(["alt", "b"]);
     await tick();
     expect.verifySteps(["MyComponent2 subscription", "MyComponent2 [data-hotkey]"]);
 
-    destroy(comp2);
-    await Promise.resolve();
+    showSecond.set(false);
+    await animationFrame();
     await press("a");
     await press(["alt", "b"]);
     await tick();
