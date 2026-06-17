@@ -1,4 +1,8 @@
-import { addBusMessageHandler, busModels } from "@bus/../tests/bus_test_helpers";
+import {
+    addBusMessageHandler,
+    busModels,
+    waitUntilSubscribe,
+} from "@bus/../tests/bus_test_helpers";
 import {
     after,
     before,
@@ -337,6 +341,7 @@ let discussAsTabId = 0;
  *  asTab?: boolean;
  *  authenticateAs?: any | { login: string; password: string; };
  *  env?: Partial<OdooEnv>;
+ *  waitUntilSubscribe?: boolean;
  * }} [options]
  */
 export async function start(options) {
@@ -403,7 +408,11 @@ export async function start(options) {
     });
     // Note that loading the emojis cannot be called before setting up the env because
     // it depends on translations being loaded.
-    await Promise.all([mountWithCleanup(WebClient, { env, target }), emojiLoader.load()]);
+    await Promise.all([
+        options?.waitUntilSubscribe === false ? Promise.resolve() : waitUntilSubscribe(),
+        mountWithCleanup(WebClient, { env, target }),
+        emojiLoader.load(),
+    ]);
     const storeService = env.services["mail.store"];
     const popoutService = env.services["mail.popout"];
     after(() => {
