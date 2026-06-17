@@ -74,7 +74,7 @@ class PaymentTransaction(models.Model):
 
             # Cancel all the other pending transactions linked to the same SO.
             if old_txs := pending_delivery_txs - last_tx:
-                old_txs._set_canceled_in_favor_of(last_tx)
+                old_txs.with_context(payment_safe_write=True)._set_canceled_in_favor_of(last_tx)
 
             delivered_tx, followup_tx = last_tx._split_on_delivered_amount(
                 skip_followup=order in orders_not_to_followup
@@ -82,8 +82,8 @@ class PaymentTransaction(models.Model):
             delivered_txs |= delivered_tx
             followup_txs |= followup_tx
 
-        delivered_txs._set_done()
-        followup_txs._set_pending()
+        delivered_txs.with_context(payment_safe_write=True)._set_done()
+        followup_txs.with_context(payment_safe_write=True)._set_pending()
         if delivered_txs:
             self.env.ref("payment.cron_post_process_payment_tx")._trigger()
 
@@ -124,7 +124,7 @@ class PaymentTransaction(models.Model):
         split_vals = self._prepare_delivery_transaction_split_vals(skip_followup=skip_followup)
 
         txs = self.create(split_vals)
-        self._set_canceled_in_favor_of(txs)
+        self.with_context(payment_safe_write=True)._set_canceled_in_favor_of(txs)
 
         return txs[:1], txs[1:]
 
