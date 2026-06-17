@@ -2,8 +2,7 @@ import {
     Component,
     onMounted,
     onPatched,
-    onWillStart,
-    onWillUpdateProps,
+    useEffect,
     props,
     signal,
     t,
@@ -65,12 +64,14 @@ export class Image extends Component {
     setup() {
         this.svg = {};
 
-        onWillStart(async () => this.handleImgLoad(this.props.src));
-        onWillUpdateProps(async (nextProps) => {
-            if (this.props.src !== nextProps.src) {
+        let previousSrc;
+        useEffect(() => {
+            const src = this.props.src;
+            if (previousSrc !== undefined && previousSrc !== src) {
                 this.loaded.set(false);
-                await this.handleImgLoad(nextProps.src);
             }
+            previousSrc = src;
+            this.handleImgLoad(src);
         });
         const insertSvgChildren = () => {
             if (
