@@ -35,7 +35,7 @@ class CalendarEvent extends models.Model {
             <calendar js_class="attendee_calendar" date_start="start" date_stop="stop">
                 <field name="name"/>
                 <field name="partner_ids" write_model="calendar.filter" write_field="partner_id"/>
-                <field name="calendar_id" write_model="calendar.calendar.filter" write_field="calendar_id" filters="1" filter_field="is_checked"/>
+                <field name="calendar_id" write_model="calendar.calendar.user" write_field="calendar_id" filters="1" filter_field="is_filter_checked"/>
                 <field name="partner_id" string="Organizer" options="{'icon': 'fa fa-user-o'}"/>
             </calendar>
         `,
@@ -62,14 +62,18 @@ class Calendar extends models.Model {
     is_primary = fields.Boolean();
 }
 
-class CalendarCalendarFilter extends models.Model {
+class CalendarCalendarUser extends models.Model {
     _records = [
-        { id: 1, user_id: serverState.userId, calendar_id: 1, is_checked: true, is_primary: true },
+        { id: 1, user_id: serverState.userId, calendar_id: 1, is_filter_checked: true, is_filter_active: true, access_role: 'owner', is_primary: true },
     ];
 
     user_id = fields.Many2one({ relation: "users" });
     calendar_id = fields.Many2one({ relation: "calendar" });
-    is_checked = fields.Boolean();
+    access_role = fields.Selection({
+        selection: [["owner", "owner"], ["writer", "write"], ["reader", "read"], ["freeBusyReader", "freeBusyReader"], ["none", "none"]]
+    });
+    is_filter_checked = fields.Boolean();
+    is_filter_active = fields.Boolean();
     is_primary = fields.Boolean();
 }
 
@@ -103,7 +107,7 @@ class Users extends models.Model {
     image_1920 = fields.Binary();
 }
 
-defineModels([Calendar, CalendarCalendarFilter, CalendarEvent, CalendarFilter, Partner, Users]);
+defineModels([Calendar, CalendarCalendarUser, CalendarEvent, CalendarFilter, Partner, Users]);
 defineMailModels();
 
 onRpc("/google_calendar/sync_data", () => ({ status: "no_new_event_from_google" }));
@@ -145,7 +149,7 @@ test(`sync google calendar`, async () => {
             <calendar js_class="attendee_calendar" date_start="start" date_stop="stop" attendee="partner_ids" mode="month">
                 <field name="name"/>
                 <field name="partner_ids" write_model="calendar.filter" write_field="partner_id"/>
-                <field name="calendar_id" write_model="calendar.calendar.filter" write_field="calendar_id" filters="1" filter_field="is_checked"/>
+                <field name="calendar_id" write_model="calendar.calendar.user" write_field="calendar_id" filters="1" filter_field="is_filter_checked"/>
                 <field name="partner_id" string="Organizer" options="{'icon': 'fa fa-user-o'}"/>
             </calendar>
         `,

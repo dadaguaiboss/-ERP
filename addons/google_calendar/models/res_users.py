@@ -8,7 +8,6 @@ from odoo.addons.google_calendar.utils.google_calendar_service import GoogleCale
 from odoo.addons.google_calendar.models.google_sync import google_calendar_token
 from odoo.addons.google_account.models import google_service
 from odoo.exceptions import LockError
-from odoo.fields import Domain
 from odoo.loglevels import exception_to_unicode
 
 _logger = logging.getLogger(__name__)
@@ -73,11 +72,6 @@ class ResUsers(models.Model):
 
             return calendars
 
-    def _get_calendars_to_sync(self):
-        sync_domain = (Domain([('is_readonly', '=', False), ('user_id', '=', self.id)]) & (Domain('need_sync', '=', True)
-                     | Domain([('google_id', '=', False), ('is_primary', '=', False)])))
-        return self.env['calendar.calendar'].search(sync_domain)
-
     def _sync_google_calendars(self, calendar_service: GoogleCalendarService):
         # Google -> Odoo
         google_calendar_values = self._sync_calendars_request(calendar_service)
@@ -85,7 +79,8 @@ class ResUsers(models.Model):
 
         # Odoo -> Google
         # Local calendars, which have not yet been synchronized with Google or need to be updated
-        self._get_calendars_to_sync().with_user(self)._sync_calendars_odoo2google(calendar_service)
+        calendars_to_sync = self.writable_calendar_ids.filtered(lambda c: c.need_sync or (not c.google_id and not c.is_primary))
+        calendars_to_sync.with_user(self)._sync_calendars_odoo2google(calendar_service)
 
     def _is_cancelled(self, event, active_events):
         return event.cancelled() and event.id not in active_events
@@ -163,7 +158,7 @@ class ResUsers(models.Model):
 
         # Odoo -> Google
         for calendar in self.env.user.calendar_ids:
-            if calendar.is_readonly:
+            if not calendar.user_has_write_access:
                 continue
             full_sync = events_per_calendar.get(calendar.id, {}).get('full_sync', False)
             send_updates = not full_sync
@@ -184,20 +179,6 @@ class ResUsers(models.Model):
         # Birthday events appear in a separate virtual calendar in the UI of google calendar which can be confusing.
         # They require special handling and are not very useful in business flows so they are ignored for now.
         return google_events.filter(lambda google_event: google_event.eventType != 'birthday')
-
-    def _sync_single_event(self, calendar_service: GoogleCalendarService, odoo_event, event_id):
-        self.ensure_one()
-        results = self._sync_request(calendar_service, event_id)
-        if not results or not results.get('events'):
-            return False
-        event, default_reminders, full_sync = results.values()
-        # Google -> Odoo
-        send_updates = not full_sync
-        event.clear_type_ambiguity(self.env)
-        synced_events = self.env['calendar.event']._sync_google2odoo(event, default_reminders=default_reminders)
-        # Odoo -> Google
-        odoo_event.with_context(send_updates=send_updates)._sync_odoo2google(calendar_service)
-        return bool(odoo_event | synced_events)
 
     def _sync_request(self, calendar_service, event_id=None, calendar=None):
         if self._get_google_sync_status() != "sync_active":
