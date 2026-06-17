@@ -85,7 +85,7 @@ function updateQuickReorderSidebar(data) {
     }
 }
 
-async function updateShopContent({
+async function updateShopContent(interaction, {
     url,
     searchParams,
     services,
@@ -97,8 +97,7 @@ async function updateShopContent({
 
     try {
         const paramsObject = Object.fromEntries(searchParams.entries());
-        const data = await rpc(`${url.pathname}/product_reload`, paramsObject);
-
+        const data = await interaction.waitFor(rpc(`${url.pathname}/product_reload`, paramsObject));
         const updatedPageElements = document.createElement('div');
         setElementContent(updatedPageElements, markup(data.html))
 
@@ -124,7 +123,7 @@ async function updateShopContent({
         if (applyBtn) {
             setElementContent(applyBtn, markup(`${data.count}`))
         }
-        window.history.pushState({}, '', targetUrl);
+        history.pushState({}, '', targetUrl);
         services?.['public.interactions']?.startInteractions(shopPageEl);
         productGridWrapper?.classList.remove('opacity-50');
     } catch {

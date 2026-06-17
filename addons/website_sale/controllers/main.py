@@ -697,7 +697,6 @@ class WebsiteSale(payment_portal.PaymentPortal):
                 indent=2,
             )
         values.update(self._get_additional_shop_values(values, **post))
-        values["has_available_filters"] = nb_filter_sections > 0
         values["default_expand_filter_sections"] = nb_filter_sections < MAX_EXPANDED_FILTER_SECTIONS
 
         return request.render("website_sale.products", values)
@@ -715,10 +714,10 @@ class WebsiteSale(payment_portal.PaymentPortal):
             tags=tags,
             **post,
         )
-        values = response.qcontext
-        html_content = request.env["ir.ui.view"]._render_template("website_sale.products", values)
+        html_content = response.render()
+        count = response.qcontext.get("search_count", 0)
 
-        return {"count": values["search_count"], "html": str(html_content)}
+        return {"count": count, "html": str(html_content)}
 
     @route(
         [
@@ -2107,7 +2106,10 @@ class WebsiteSale(payment_portal.PaymentPortal):
 
     @staticmethod
     def _populate_currency_and_pricelist(kwargs):
-        kwargs.update({"currency_id": request.env.website.currency_id.id, "pricelist_id": request.pricelist.id})
+        kwargs.update({
+            "currency_id": request.env.website.currency_id.id,
+            "pricelist_id": request.pricelist.id,
+        })
 
     @staticmethod
     def _validate_and_get_category(category):

@@ -52,7 +52,7 @@ export class ShopPage extends Interaction {
         const form = ev.currentTarget.closest('form');
         const searchParams = this._getSearchParams(form);
         const url = new URL(form.action);
-        await wSaleUtils.updateShopContent({
+        await wSaleUtils.updateShopContent(this, {
             url,
             searchParams,
             services: this.services,
