@@ -61,13 +61,17 @@ class AccountMove(models.Model):
                 for move in done_moves_related.sorted(lambda m: (m.date, m.id)):
                     rounding = move.product_uom.rounding
                     move_qty = move.product_qty
-                    while (float_compare(move_qty, 0, precision_rounding=rounding) > 0):
+                    while (
+                        float_compare(move_qty, 0, precision_rounding=rounding) > 0
+                        and float_compare(inv[0], 0, precision_rounding=rounding) > 0
+                    ):
                         if float_compare(inv[0], move_qty, precision_rounding=rounding) > 0:
                             inv = (inv[0] - move_qty, inv[1])
                             invoice_line = inv[1]
                             move_qty = 0
                         if float_compare(inv[0], move_qty, precision_rounding=rounding) <= 0:
                             move_qty -= inv[0]
+                            inv = (0, inv[1])
                             invoice_line = inv[1]
                             if total_invs:
                                 inv = total_invs.pop(0)
