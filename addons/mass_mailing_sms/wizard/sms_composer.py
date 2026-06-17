@@ -19,8 +19,13 @@ class SMSComposer(models.TransientModel):
     # ------------------------------------------------------------
 
     def _get_unsubscribe_url(self, res_id, trace_code, number):
+        # Use the recipient record passed in context when set, so the opt-out link
+        # stays on the recipient's website in multi-website setups. Only a recordset
+        # is used, never a plain value an RPC call could set, to avoid redirecting it.
+        recipient = self.env.context.get('mailing_recipient_record')
+        base_url = recipient.get_base_url() if isinstance(recipient, models.BaseModel) else self.get_base_url()
         return werkzeug.urls.url_join(
-            self.get_base_url(),
+            base_url,
             '/sms/%s/%s' % (self.mailing_id.id, trace_code)
         )
 
@@ -47,7 +52,10 @@ class SMSComposer(models.TransientModel):
             trace_values['trace_status'] = 'cancel'
         else:
             if self.mass_sms_allow_unsubscribe:
-                stop_sms = self._get_unsubscribe_info(self._get_unsubscribe_url(record.id, trace_code, sms_values['number']))
+                unsubscribe_url = self.with_context(
+                    mailing_recipient_record=record
+                )._get_unsubscribe_url(record.id, trace_code, sms_values['number'])
+                stop_sms = self._get_unsubscribe_info(unsubscribe_url)
                 sms_values['body'] = '%s\n%s' % (sms_values['body'] or '', stop_sms)
         return trace_values
 

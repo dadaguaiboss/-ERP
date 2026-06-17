@@ -16,8 +16,11 @@ class MailMail(models.Model):
 
     def _get_tracking_url(self):
         token = self._generate_mail_recipient_token(self.id)
+        # Use the recipient's base URL when available so the tracking URL
+        # stays on the same website as the rendered body (multi-website setups).
+        record = self.env[self.model].browse(self.res_id) if (self.mailing_id and self.model and self.res_id) else self
         return werkzeug.urls.url_join(
-            self.get_base_url(),
+            record.get_base_url(),
             f'mail/track/{self.id}/{token}/blank.gif'
         )
 
@@ -62,7 +65,12 @@ class MailMail(models.Model):
         if not self.res_id or not self.mailing_id:
             return email_list
 
-        base_url = self.mailing_id.get_base_url()
+        # The body was rendered with the recipient's base URL, which may differ from the
+        # mailing's in multi-website setups. Build the links on that same base URL so they
+        # stay on the recipient's website and the placeholder substitutions below match.
+        recipient = self.env[self.model].browse(self.res_id) if self.model else self.mailing_id
+        base_url = recipient.get_base_url()
+        mailing = self.mailing_id.with_context(mailing_recipient_record=recipient)
         for email_values in email_list:
             if not email_values['email_to']:
                 continue
@@ -71,9 +79,9 @@ class MailMail(models.Model):
             email_normalized = tools.email_normalize(email_values['email_to'][0], strict=False)
             email_to = email_normalized or email_values['email_to'][0]
 
-            unsubscribe_url = self.mailing_id._get_unsubscribe_url(email_to, self.res_id)
-            unsubscribe_oneclick_url = self.mailing_id._get_unsubscribe_oneclick_url(email_to, self.res_id)
-            view_url = self.mailing_id._get_view_url(email_to, self.res_id)
+            unsubscribe_url = mailing._get_unsubscribe_url(email_to, self.res_id)
+            unsubscribe_oneclick_url = mailing._get_unsubscribe_oneclick_url(email_to, self.res_id)
+            view_url = mailing._get_view_url(email_to, self.res_id)
 
             # replace links in body
             if not tools.is_html_empty(email_values['body']):
