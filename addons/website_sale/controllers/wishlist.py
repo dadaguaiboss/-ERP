@@ -70,11 +70,15 @@ class ProductWishlist(Controller):
             raise BadRequest(self.env._("Invalid Email"))
 
         product = self.env["product.product"].browse(int(product_id))
-        website = self.env["website"].browse(request.website.id)
         partner = self.env["mail.thread"].sudo()._partner_find_from_emails_single([email])
+        website = self.env.website
 
         if not product._has_stock_notification(partner, website):
-            self.env["product.stock.notification"].sudo()._add_stock_notification(product, website, partner)
+            self.env["product.stock.notification"].sudo().create({
+                "product_id": product.id,
+                "website_id": website.id,
+                "partner_id": partner.id,
+            })
 
         if self.env.website.is_public_user():
             request.session["product_with_stock_notification_enabled"] = list(

@@ -29,10 +29,3 @@ class ProductStockNotification(models.Model):
         "UNIQUE (product_id, website_id, partner_id)",
         "A stock notification can only exist once per product, website and partner.",
     )
-
-    def _add_stock_notification(self, product, website, partner):
-        self.create({
-            "product_id": product.id,
-            "website_id": website.id,
-            "partner_id": partner.id,
-        })
