@@ -1,7 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo import api, fields, models
-from odoo.exceptions import ValidationError
 from odoo.fields import Command
 
 
@@ -16,26 +15,6 @@ class ProductDocument(models.Model):
         store=True,
     )
 
-    # === CONSTRAINT METHODS ===#
-
-    @api.constrains("attached_on_sale", "raw", "type")
-    def _check_attached_on_and_raw_compatibility(self):
-        for doc in self.filtered(lambda doc: doc.attached_on_sale == "inside"):
-            if doc.type != "binary":
-                raise ValidationError(
-                    self.env._(
-                        "When attached inside a quote, the document must be a file, not a URL."
-                    )
-                )
-            if not doc.raw:
-                continue
-            if not doc.mimetype.endswith("pdf"):
-                raise ValidationError(
-                    self.env._("Only PDF documents can be attached inside a quote.")
-                )
-            if doc.raw:
-                self.env["sale.pdf.form.field"]._ensure_document_not_encrypted(doc.raw)
-
     # === COMPUTE METHODS === #
 
     @api.depends("raw", "attached_on_sale")
@@ -43,11 +22,7 @@ class ProductDocument(models.Model):
         # Empty the linked form fields as we want all and only those from the current raw data
         self.form_field_ids = [Command.clear()]
         document_to_parse = self.filtered(
-            lambda doc: (
-                doc.raw
-                and doc.mimetype
-                and doc.mimetype.endswith("pdf")
-            )
+            lambda doc: doc.raw and doc.mimetype and doc.mimetype.endswith("pdf")
         )
         if document_to_parse:
             doc_type = "product_document"

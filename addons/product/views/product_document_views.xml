@@ -16,6 +16,7 @@
                             <field name="type" readonly="raw or id" class="oe_inline"/>
                             <field
                                 name="raw"
+                                string="File"
                                 filename="name"
                                 invisible="type == 'url'"
                                 required="type == 'binary'"

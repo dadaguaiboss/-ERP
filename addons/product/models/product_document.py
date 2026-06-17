@@ -32,7 +32,8 @@ class ProductDocument(models.Model):
         Product = self.env['product.product']
         for document in self:
             if document.res_model == 'product.product' and document.res_id:
-                document.variant_attribute_value_ids = Product.browse(document.res_id).product_template_attribute_value_ids
+                product = Product.browse(document.res_id)
+                document.variant_attribute_value_ids = product.product_template_attribute_value_ids
             else:
                 document.variant_attribute_value_ids = False
 

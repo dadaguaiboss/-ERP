@@ -6,7 +6,7 @@
         <field name="model">product.document</field>
         <field name="inherit_id" ref="product.product_document_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//page[@name='sale']//field[@name='attached_on_sale']" position="after">
+            <field name="attached_on_sale" position="after">
                 <label for="form_field_ids"/>
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <field name="form_field_ids" widget="many2many_tags" class="oe_inline"/>
@@ -21,7 +21,7 @@
                         invisible="not form_field_ids"
                     />
                 </div>
-            </xpath>
+            </field>
         </field>
     </record>
 </odoo>

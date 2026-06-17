@@ -994,15 +994,8 @@
     <!-- Product page documents -->
     <template id="website_sale.documents">
         <t
-            t-set="documents"
-            t-value="(
-                product.sudo().product_document_ids |
-                (product_variant.sudo().product_document_ids if product_variant else product.env['product.document'])
-            )"
-        />
-        <t
             t-set="product_documents"
-            t-value="documents.filtered(lambda doc: doc.attached_on_sale == 'shown_on_product_page')"
+            t-value="product._get_product_page_documents(variant=product_variant)"
         />
         <div
             id="product_documents"

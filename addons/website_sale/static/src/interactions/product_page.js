@@ -361,22 +361,22 @@ export class ProductPage extends Interaction {
     _updateDocumentsSection(productContainer, newDocumentsSection) {
         const documentsSection = productContainer.querySelector('#product_documents');
         const documentsMarkup = newDocumentsSection && markup(newDocumentsSection);
-        if (documentsSection && newDocumentsSection) {
-            const newDocumentsSectionEl = createElementWithContent('div', documentsMarkup);
+
+        if (!documentsSection && !newDocumentsSection) return;
+
+        const newDocumentsSectionEl = documentsMarkup? createElementWithContent('div', documentsMarkup): null;
+
+        if (documentsSection && newDocumentsSectionEl) {
+            // Swap the old documents section with the new one.
             documentsSection.before(...newDocumentsSectionEl.childNodes);
             documentsSection.remove();
-            return;
-        }
-
-        if (documentsSection && !newDocumentsSection) {
+        } else if (documentsSection) {
+            // Remove the old documents section
             documentsSection.remove();
-            return;
-        }
-
-        if (!documentsSection && newDocumentsSection) {
-            const productArticle = productContainer.querySelector('#product_details article');
-            const newDocumentsSectionEl = createElementWithContent('div', documentsMarkup);
-            productArticle?.append(...newDocumentsSectionEl.childNodes);
+        } else {
+            // Add a new documents section
+            const productDetails = productContainer.querySelector('#product_details article');
+            productDetails?.append(...newDocumentsSectionEl.childNodes);
         }
     }
 

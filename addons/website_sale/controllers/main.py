@@ -768,13 +768,16 @@ class WebsiteSale(payment_portal.PaymentPortal):
         if document.attached_on_sale != "shown_on_product_page":
             return request.redirect(SHOP_PATH)
 
-        if not (
-            document.res_model == "product.template"
-            and document.res_id == product_template.id
-        ) and not (
-            document.res_model == "product.product"
-            and document.res_id in product_template.product_variant_ids.ids
-        ):
+        if document.res_model == "product.template":
+            if document.res_id != product_template.id:
+                return request.redirect(SHOP_PATH)
+        elif document.res_model == "product.product":
+            if (
+                request.env["product.product"].browse(document.res_id).product_tmpl_id.id
+                != product_template.id
+            ):
+                return request.redirect(SHOP_PATH)
+        else:
             return request.redirect(SHOP_PATH)
 
         return (
