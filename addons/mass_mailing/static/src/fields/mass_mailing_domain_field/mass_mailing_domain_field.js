@@ -14,10 +14,6 @@ import {
  * by the user as a dynamic list (`mailing.filter`).
  */
 export class MassMailingDomainField extends DomainSavableField {
-    static template = "mass_mailing.MassMailingDomainField";
-    props = props({
-        ...DomainSavableField.props,
-    });
     static components = {
         DomainSelector: MassMailingDomainSelector,
     };

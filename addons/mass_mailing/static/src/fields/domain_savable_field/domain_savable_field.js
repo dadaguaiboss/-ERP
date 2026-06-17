@@ -1,5 +1,5 @@
-import { domainField, DomainField } from "@web/views/fields/domain/domain_field";
-import { proxy } from "@odoo/owl";
+import { domainField, DomainField, domainFieldProps } from "@web/views/fields/domain/domain_field";
+import { proxy, props, t } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import { useRecordObserver } from "@web/model/relational_model/utils";
@@ -21,10 +21,10 @@ import { MassMailingFormViewDialog } from "../../components/mass_mailing_form_vi
  */
 export class DomainSavableField extends DomainField {
     static template = "mass_mailing.DomainSavableField";
-    static props = {
-        ...DomainField.props,
-        model_id: { type: String, optional: false },
-    };
+    props = props({
+        ...domainFieldProps,
+        modelIdField: t.string(),
+    });
 
     setup() {
         super.setup();
@@ -48,7 +48,7 @@ export class DomainSavableField extends DomainField {
         return {
             ...this.props.context,
             form_view_ref: "mass_mailing.mailing_filter_view_form_simplified_edit",
-            default_mailing_model_id: this.props.record.data[this.props.model_id]?.id,
+            default_mailing_model_id: this.props.record.data[this.props.modelIdField]?.id,
             default_mailing_domain: this.getDomain(),
         };
     }
@@ -95,7 +95,7 @@ export const domainSavableField = {
     ],
     extractProps: (fieldInfo, dynamicInfo) => ({
         ...domainField.extractProps(fieldInfo, dynamicInfo),
-        model_id: fieldInfo.options.model_id,
+        modelIdField: fieldInfo.options.model_id,
     }),
 };
 

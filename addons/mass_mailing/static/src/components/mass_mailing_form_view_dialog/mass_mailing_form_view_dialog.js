@@ -1,6 +1,13 @@
-import { FormViewDialog } from "@web/views/view_dialogs/form_view_dialog";
+import { props, t } from "@odoo/owl";
+import { FormViewDialog, formViewDialogProps } from "@web/views/view_dialogs/form_view_dialog";
+
+export const massMailingFormViewDialogProps = {
+    ...formViewDialogProps,
+    onRecordSavedForLater: t.function().optional(() => () => {}),
+};
 
 export class MassMailingFormViewDialog extends FormViewDialog {
+    props = props(massMailingFormViewDialogProps);
     setup() {
         super.setup();
         Object.assign(this.viewProps, {
