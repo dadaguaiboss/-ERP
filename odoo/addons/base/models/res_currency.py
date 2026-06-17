@@ -124,15 +124,29 @@ class ResCurrency(models.CachedModel):
         company_currency_id = company.currency_id.id
         company_rate = all_rates.get(company_currency_id, (1.0, False))[0]
 
-        rates_query = self._get_rates_query(company, today)
+        sql_rates = {
+            c: r / company_rate
+            for c, (r, _) in all_rates.items()
+            if r != company_rate
+        }
+        if not sql_rates:
+            return SQL("1.0")
+        rates_query = SQL(
+            "(SELECT * FROM UNNEST(%s, %s) AS v(currency_id, rate))",
+            list(sql_rates.keys()), list(sql_rates.values())
+        )
         alias = table._query.make_alias(table._alias, currency_field + "__rate")
-        table._query.add_join('LEFT JOIN', alias, rates_query, SQL("%s = %s.id", table[currency_field], SQL.identifier(alias)))
-        return SQL("COALESCE(%s / %s, 1.0)", SQL.identifier(alias, "rate"), company_rate)
+        table._query.add_join('LEFT JOIN', alias, rates_query, SQL("%s = %s", SQL.identifier(alias, 'currency_id'), table[currency_field]))
+        return SQL("COALESCE(%s, 1.0)", SQL.identifier(alias, 'rate'))
 
     @api.model
-    def _get_rates_query(self, company, date: date) -> SQL:
-        """ Get the query to fetch all current rate/date by currency for a specific company/date. """
+    def _get_rates(self, company, date: date) -> dict[int, tuple[float, (date | None)]]:
+        """ Return a mapping between currency_id and their rate with the date of this rate."""
         company = company.root_id
+        currency_rates = self.env.cr.cache.setdefault('res.currency.rate.values', {})
+        key = (company.id, date)
+        if rates := currency_rates.get(key):
+            return rates
         Rate = self.sudo().env['res.currency.rate']
         # main query
         query = Rate._search(
@@ -152,27 +166,18 @@ class ResCurrency(models.CachedModel):
             table.rate,
             table.name,
         )
-        return SQL("""(
+        rates_query = SQL("""(
         SELECT * FROM (
             %s
         ) UNION ALL SELECT * FROM (
             %s
         ))""", query.select(select_sql), fallback_query.select(select_sql))
-
-    @api.model
-    def _get_rates(self, company, date: date) -> dict[int, tuple[float, (date | None)]]:
-        """ Return a mapping between currency_id and their rate with the date of this rate."""
-        company = company.root_id
-        currency_rates = self.env.cr.cache.setdefault('res.currency.rate.values', {})
-        key = (company.id, date)
-        if rates := currency_rates.get(key):
-            return rates
-        query = models.Query(self)
-        query.add_join('LEFT JOIN', 'rates', self._get_rates_query(company, date), SQL("%s = rates.id", query.table.id))
+        currency_query = models.Query(self)
+        currency_query.add_join('LEFT JOIN', 'rates', rates_query, SQL("%s = rates.id", currency_query.table.id))
         rates = {
             currency_id: (rate or 1.0, rate_date)
-            for currency_id, rate, rate_date in self.env.execute_query(query.select(
-                query.table.id,
+            for currency_id, rate, rate_date in self.env.execute_query(currency_query.select(
+                currency_query.table.id,
                 "rates.rate",
                 "rates.name",
             ))

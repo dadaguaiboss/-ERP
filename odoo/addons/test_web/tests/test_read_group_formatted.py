@@ -2151,24 +2151,8 @@ class TestFormattedReadGroupMonetary(common.TransactionCase):
                 SUM("test_read_group_aggregate_monetary"."total_in_currency_id" /  COALESCE("test_read_group_aggregate_monetary__currency_id__rate"."rate" / %s, 1.0))
             FROM
                 "test_read_group_aggregate_monetary"
-            LEFT JOIN (SELECT * FROM (
-                SELECT DISTINCT ON ("res_currency_rate"."currency_id") "res_currency_rate"."currency_id" as "id", "res_currency_rate"."rate", "res_currency_rate"."name"
-                FROM "res_currency_rate"
-                WHERE (("res_currency_rate"."company_id" IN %s OR "res_currency_rate"."company_id" IS NULL) AND "res_currency_rate"."name" < %s)
-                ORDER BY "res_currency_rate"."currency_id", "res_currency_rate"."company_id", "res_currency_rate"."name" DESC
-            ) UNION ALL SELECT * FROM (
-                SELECT DISTINCT ON ("res_currency_rate"."currency_id") "res_currency_rate"."currency_id" as "id", "res_currency_rate"."rate", "res_currency_rate"."name"
-                FROM "res_currency_rate"
-                WHERE (("res_currency_rate"."company_id" IN %s OR "res_currency_rate"."company_id" IS NULL)
-                    AND "res_currency_rate"."currency_id" NOT IN (
-                        SELECT "res_currency_rate"."currency_id"
-                        FROM "res_currency_rate"
-                        WHERE (("res_currency_rate"."company_id" IN %s OR "res_currency_rate"."company_id" IS NULL) AND "res_currency_rate"."name" < %s)
-                    )
-                )
-                ORDER BY "res_currency_rate"."currency_id", "res_currency_rate"."company_id", "res_currency_rate"."name" ASC
-            )) AS "test_read_group_aggregate_monetary__currency_id__rate"
-            ON ("test_read_group_aggregate_monetary"."currency_id" = "test_read_group_aggregate_monetary__currency_id__rate".id)
+            LEFT JOIN (SELECT * FROM UNNEST(%s, %s) AS v(currency_id, rate)) AS "test_read_group_aggregate_monetary__currency_id__rate"
+            ON ("test_read_group_aggregate_monetary__currency_id__rate"."currency_id" = "test_read_group_aggregate_monetary"."currency_id")
         """]):
             self.assertEqual(
                 self.MonetaryAgg.formatted_read_group([], [], aggregates),
@@ -2254,24 +2238,8 @@ class TestFormattedReadGroupMonetary(common.TransactionCase):
                 SUM("test_read_group_aggregate_monetary"."total_in_currency_id" /  COALESCE("test_read_group_aggregate_monetary__currency_id__rate"."rate" / %s, 1.0))
             FROM
                 "test_read_group_aggregate_monetary"
-            LEFT JOIN (SELECT * FROM (
-                SELECT DISTINCT ON ("res_currency_rate"."currency_id") "res_currency_rate"."currency_id" as "id", "res_currency_rate"."rate", "res_currency_rate"."name"
-                FROM "res_currency_rate"
-                WHERE (("res_currency_rate"."company_id" IN %s OR "res_currency_rate"."company_id" IS NULL) AND "res_currency_rate"."name" < %s)
-                ORDER BY "res_currency_rate"."currency_id", "res_currency_rate"."company_id", "res_currency_rate"."name" DESC
-            ) UNION ALL SELECT * FROM (
-                SELECT DISTINCT ON ("res_currency_rate"."currency_id") "res_currency_rate"."currency_id" as "id", "res_currency_rate"."rate", "res_currency_rate"."name"
-                FROM "res_currency_rate"
-                WHERE (("res_currency_rate"."company_id" IN %s OR "res_currency_rate"."company_id" IS NULL)
-                    AND "res_currency_rate"."currency_id" NOT IN (
-                        SELECT "res_currency_rate"."currency_id"
-                        FROM "res_currency_rate"
-                        WHERE (("res_currency_rate"."company_id" IN %s OR "res_currency_rate"."company_id" IS NULL) AND "res_currency_rate"."name" < %s)
-                    )
-                )
-                ORDER BY "res_currency_rate"."currency_id", "res_currency_rate"."company_id", "res_currency_rate"."name" ASC
-            )) AS "test_read_group_aggregate_monetary__currency_id__rate"
-            ON ("test_read_group_aggregate_monetary"."currency_id" = "test_read_group_aggregate_monetary__currency_id__rate".id)
+            LEFT JOIN (SELECT * FROM UNNEST(%s, %s) AS v(currency_id, rate)) AS "test_read_group_aggregate_monetary__currency_id__rate"
+            ON ("test_read_group_aggregate_monetary__currency_id__rate"."currency_id" = "test_read_group_aggregate_monetary"."currency_id")
         """]):
             self.assertEqual(
                 self.MonetaryAgg.formatted_read_group([], [], aggregates),
