@@ -39,6 +39,7 @@
                                 t-on-input="this.onSearchInput"
                                 t-on-keydown="this.onSearchInputKeydown"
                                 t-on-pointerdown="this.onSearchInputPointerDown"
+                                data-ignore-popover-close="true"
                             />
                         </div>
                         <t t-set-slot="content">
