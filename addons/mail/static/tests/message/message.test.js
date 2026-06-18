@@ -125,9 +125,12 @@ test("edit a message styling", async () => {
     const composerService = getService("mail.composer");
     composerService.setHtmlComposer();
     await contains(".o-mail-Message[data-persistent] strong:contains(Hello world)", { count: 1 });
-    await contains(".o-mail-Message[data-persistent] em:contains(Hello world)", {
-        count: 0,
-    });
+    await contains(
+        ".o-mail-Message[data-persistent] div.o-paragraph[style='font-style: italic;']:contains(Hello world)",
+        {
+            count: 0,
+        }
+    );
     await click(".o-mail-Message [title='Expand']");
     await click(".o-dropdown-item:text('Edit')");
     await focus(".o-mail-Message .o-mail-Composer-html.odoo-editor-editable");
@@ -142,9 +145,12 @@ test("edit a message styling", async () => {
     await press("Control+i");
     await click(".o-mail-Message button:text('save')");
     await contains(".o-mail-Message[data-persistent] strong:contains(Hello world)", { count: 0 });
-    await contains(".o-mail-Message[data-persistent] em:contains(Hello world)", {
-        count: 1,
-    });
+    await contains(
+        ".o-mail-Message[data-persistent] div.o-paragraph[style='font-style: italic;']:contains(Hello world)",
+        {
+            count: 1,
+        }
+    );
     await contains(".o-mail-Message-content:text('Hello world (edited)')");
 });
 
