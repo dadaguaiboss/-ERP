@@ -22,6 +22,7 @@ from ...webauthn.helpers.structs import (
     RegistrationCredential,
     TokenBindingStatus,
 )
+from ...webauthn.helpers.mobile_utils import is_valid_apk_key_hash
 from .formats.android_key import verify_android_key
 from .formats.android_safetynet import verify_android_safetynet
 from .formats.apple import verify_apple
@@ -130,9 +131,10 @@ def verify_registration_response(
 
     if isinstance(expected_origin, str):
         if expected_origin != client_data.origin:
-            raise InvalidRegistrationResponse(
-                f'Unexpected client data origin "{client_data.origin}", expected "{expected_origin}"'
-            )
+            if not is_valid_apk_key_hash(client_data.origin):
+                raise InvalidRegistrationResponse(
+                    f'Unexpected client data origin "{client_data.origin}", expected "{expected_origin}"'
+                )
     else:
         try:
             expected_origin.index(client_data.origin)
