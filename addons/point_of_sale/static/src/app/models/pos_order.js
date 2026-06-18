@@ -91,7 +91,15 @@ export class PosOrder extends PosOrderAccounting {
     }
 
     get finalized() {
-        return this.state !== "draft";
+        return this.isCompleted || this.isCancelled;
+    }
+
+    get isCompleted() {
+        return this.state === "done" || this.state === "paid";
+    }
+
+    get isCancelled() {
+        return this.state === "cancel";
     }
 
     get canBeRemovedFromIndexedDB() {

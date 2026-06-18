@@ -92,8 +92,7 @@ export default class DevicesSynchronisation {
      * and synchronize the records with other devices.
      */
     async readDataFromServer() {
-        const serverOpenOrders = this.pos.getOpenOrders().filter((o) => o.isSynced);
-        const { domain, recordIds } = this.constructOrdersDomain(serverOpenOrders);
+        const { domain, recordIds } = this.constructOrdersDomain();
         let response = {};
         try {
             response = await this.pos.data.call("pos.config", "read_config_open_orders", [

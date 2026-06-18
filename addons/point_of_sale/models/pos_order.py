@@ -1181,6 +1181,10 @@ class PosOrder(models.Model):
         invoice_receivable_lines = invoice.line_ids.filtered(lambda line: line.account_id == receivable_account and not line.reconciled)
         (payment_receivable_lines | invoice_receivable_lines).sudo().with_company(invoice.company_id).reconcile()
 
+    def _get_cashier(self):
+        self.ensure_one()
+        return self.user_id.partner_id
+
     def cancel_order_from_pos(self):
         draft_orders = self.filtered(lambda o: o.state == 'draft')
         today = fields.Date.context_today(self)
@@ -1194,6 +1198,9 @@ class PosOrder(models.Model):
 
         if draft_orders:
             draft_orders.write({'state': 'cancel'})
+            for order in draft_orders:
+                order.message_post(body=_('Point of Sale Order Cancelled'), author_id=order._get_cashier().id)
+
             for config in draft_orders.mapped('config_id'):
                 config.notify_synchronisation(config.current_session_id.id, self.env.context.get('device_identifier', 0))
 
@@ -1472,10 +1479,17 @@ class PosOrder(models.Model):
         return orders.ids
 
     @api.model
-    def search_paid_order_ids(self, config_id, domain, limit, offset):
-        """Search for 'paid' orders that satisfy the given domain, limit and offset."""
+    def search_order_ids(self, config_id, domain, limit, offset, state_filter='paid'):
+        """Search for orders that satisfy the given domain, limit and offset.
+
+        state_filter: 'paid' for non-draft/non-cancelled orders, 'cancelled' for cancelled orders.
+        """
         pos_config = self.env['pos.config'].browse(config_id)
-        default_domain = Domain('state', '!=', 'draft') & Domain('state', '!=', 'cancel') & Domain('config_id', 'in', [config_id] + pos_config.trusted_config_ids.ids)
+        if state_filter == 'cancelled':
+            state_domain = Domain('state', '=', 'cancel')
+        else:
+            state_domain = Domain('state', '!=', 'draft') & Domain('state', '!=', 'cancel')
+        default_domain = state_domain & Domain('config_id', 'in', [config_id] + pos_config.trusted_config_ids.ids)
         real_domain = Domain(domain) & default_domain
         orders = self.search(real_domain, limit=limit, offset=offset, order='create_date desc')
         # We clean here the orders that does not have the same currency.
