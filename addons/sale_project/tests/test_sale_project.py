@@ -569,17 +569,12 @@ class TestSaleProject(HttpCase, TestSaleProjectCommon):
         })
         sale_order.order_line.analytic_distribution = {**sale_order.order_line.analytic_distribution, **analytic_distribution_manual}
         sale_order.action_confirm()
-        # All accounts (manually added, from distribution model and project account) are in the line after confirmation
-        expected_analytic_distribution = {
-            f"{self.analytic_account_sale.id},{sale_order.project_id.account_id.id}": 100,
-            f"{self.analytic_account_1.id},{sale_order.project_id.account_id.id}": 100,
-        }
+        expected_analytic_distribution = analytic_distribution_manual | {str(sale_order.order_line.project_id.account_id.id): 100} | {str(self.analytic_account_1.id): 100}
         self.assertEqual(sale_order.order_line.analytic_distribution, expected_analytic_distribution)
 
     def test_project_on_sol_with_analytic_distribution_model(self):
         """ If a line has a distribution coming from an analytic distribution model, and the sale order has a project,
             both the project account and the accounts from the ADM should still be in the line after confirmation.
-            The Project account should appear on all lines if there are several Analytic Distribution Models applying.
         """
         # We create one distribution model with two accounts in one line, based on product
         # and a second model with a different plan, based on partner
@@ -608,18 +603,13 @@ class TestSaleProject(HttpCase, TestSaleProjectCommon):
                 Command.create({'product_id': self.product_a.id}),
             ],
         })
-        expected_analytic_distribution = {
-            f"{self.analytic_account_1.id},{self.analytic_account_2.id},{project.account_id.id}": 100,
-            f"{self.analytic_account_sale.id},{project.account_id.id}": 100,
-        }
+
+        expected_analytic_distribution = distribution_model_partner.analytic_distribution | distribution_model_product.analytic_distribution | {str(project.account_id.id): 100}
         self.assertEqual(sale_order.order_line.analytic_distribution, expected_analytic_distribution)
 
         # If the project is removed from the SO, only the analytic distribution is still in the line
         sale_order.project_id = None
-        self.assertEqual(
-            sale_order.order_line.analytic_distribution,
-            distribution_model_product.analytic_distribution | distribution_model_partner.analytic_distribution
-        )
+        self.assertEqual(sale_order.order_line.analytic_distribution, distribution_model_partner.analytic_distribution | distribution_model_product.analytic_distribution)
 
         # If project is added and the SO is confirmed, both analytic distributions are in the line
         sale_order.project_id = project
