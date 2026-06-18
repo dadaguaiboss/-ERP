@@ -6,7 +6,9 @@ patch(Dialog.prototype, {
      * @override
      */
     onEscape() {
-        if (this.data.model === "mail.compose.message") {
+        if (this.data.model === "mail.compose.message" ||
+            this.data.model === "mail.scheduled.message"
+        ) {
             return;
         }
         super.onEscape();
