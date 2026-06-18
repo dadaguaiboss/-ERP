@@ -289,6 +289,8 @@ export class VideoSelector extends Component {
         if (this.props.isForBgVideo) {
             if (platformClass.optionsConfig.autoplay) {
                 forcedOptions.autoplay = true;
+                forcedOptions.hideControls = true;
+                forcedOptions.hideFullscreen = true;
             }
         } else {
             // convert current option into forced options to be encoded in the embed url.
