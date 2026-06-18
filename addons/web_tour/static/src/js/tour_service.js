@@ -32,7 +32,7 @@ const stepSchema = {
 
 const stepSchemaAuto = {
     ...stepSchema,
-    content: t.string().optional(),
+    content: t.customValidator(t.string(), (value) => !(value instanceof String)).optional(),
     expectUnloadPage: t.boolean().optional(),
     timeout: t.customValidator(t.number(), (value) => value >= 0 && value <= 60000).optional(),
     tooltipPosition: t
@@ -49,8 +49,6 @@ const stepSchemaOnboarding = {
 };
 
 const stepSchemaDebug = {
-    ...stepSchemaAuto,
-    ...stepSchemaOnboarding,
     pause: t.boolean().optional(),
     break: t.boolean().optional(),
 };
@@ -178,8 +176,8 @@ export class TourService {
                     typeof tour.steps === "function"
                         ? tour.steps()
                         : Array.isArray(tour.steps)
-                          ? tour.steps
-                          : [],
+                        ? tour.steps
+                        : [],
             };
         }
         // Automatic tour (come from registry)
@@ -343,13 +341,10 @@ export class TourService {
      */
     validateStep(step) {
         const tourConfig = tourState.getCurrentConfig();
-        const schema = tourConfig.debug
-            ? t.strictObject(stepSchemaDebug)
-            : tourConfig.mode === "auto"
-            ? t.strictObject(stepSchemaAuto)
-            : t.strictObject(stepSchemaOnboarding);
+        const baseSchema = tourConfig.mode === "manual" ? stepSchemaOnboarding : stepSchemaAuto;
+        const schema = tourConfig.debug ? { ...baseSchema, ...stepSchemaDebug } : baseSchema;
         try {
-            assertType(step, schema, "Error in schema for TourStep");
+            assertType(step, t.strictObject(schema), "Error in schema for TourStep");
         } catch (error) {
             console.error(error.message);
         }

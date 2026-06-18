@@ -2911,6 +2911,8 @@ class HttpCase(TransactionCase):
             'stepDelay': step_delay or 0,
             'debug': kwargs.get('debug', False),
         }
+        if kwargs.pop('onboarding', False):
+            options['mode'] = 'manual'
         code = kwargs.pop('code', f"odoo.startTour({tour_name!r}, {json.dumps(options)})")
         ready = kwargs.pop('ready', f"odoo.isTourReady({tour_name!r})")
         timeout = kwargs.pop('timeout', 60)
