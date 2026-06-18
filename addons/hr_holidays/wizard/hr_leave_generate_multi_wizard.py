@@ -87,14 +87,24 @@ class HrLeaveGenerateMultiWizard(models.TransientModel):
             ('state', 'not in', ['cancel', 'refuse']),
             ('employee_id', 'in', employees.ids)])
 
-        if conflicting_leaves:
+        conflicting_leaves_to_adjust = conflicting_leaves.filtered(lambda leave: not leave.holiday_status_id.allow_request_on_top)
+        if conflicting_leaves_to_adjust:
             # YTI: More complex use cases could be managed later
-            invalid_time_off = conflicting_leaves.filtered(lambda leave: leave.leave_type_request_unit == 'hour')
+            invalid_time_off = conflicting_leaves_to_adjust.filtered(lambda leave: leave.leave_type_request_unit == 'hour')
             if invalid_time_off:
                 raise UserError(self.env._('Some employees already have time off requests in hours that overlap with the selected period, Odoo cannot automatically adjust or split hourly leaves during batch generation. Conflicting time off:\n%s', '\n'.join(f"- {l.display_name}" for l in invalid_time_off)))
-            one_day_leaves = conflicting_leaves.filtered(lambda leave: leave.request_date_from == leave.request_date_to)
+            one_day_leaves = conflicting_leaves_to_adjust.filtered(lambda leave: leave.request_date_from == leave.request_date_to)
             one_day_leaves.action_refuse()
-            (conflicting_leaves - one_day_leaves)._split_leaves(self.date_from, self.date_to + timedelta(days=1))
+            split_source_leaves = conflicting_leaves_to_adjust - one_day_leaves
+            split_source_dates = {
+                leave.id: (leave.request_date_from, leave.request_date_to)
+                for leave in split_source_leaves
+            }
+            split_leaves = split_source_leaves._split_leaves(self.date_from, self.date_to + timedelta(days=1))
+            modified_split_source_leaves = split_source_leaves.filtered(
+                lambda leave: split_source_dates[leave.id] != (leave.request_date_from, leave.request_date_to)
+            )
+            (modified_split_source_leaves | split_leaves)._postprocess_split_leaves()
 
         vals_list = self._prepare_employees_holiday_values(employees, date_from_tz, date_to_tz)
         leaves = self.env['hr.leave'].with_context(
@@ -111,14 +121,28 @@ class HrLeaveGenerateMultiWizard(models.TransientModel):
         leaves._validate_leave_request()
 
         return {
-            'type': 'ir.actions.act_window',
-            'name': self.env._('Generated Time Off'),
-            "views": [[self.env.ref('hr_holidays.hr_leave_view_tree').id, "list"], [self.env.ref('hr_holidays.hr_leave_view_form_manager').id, "form"]],
-            'view_mode': 'list',
-            'res_model': 'hr.leave',
-            'domain': [('id', 'in', leaves.ids)],
-            'context': {
-                'active_id': False,
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'type': 'success',
+                'sticky': False,
+                'title': self.env._('Time Off Generated'),
+                'message': self.env._(
+                    '%(success_count)s time off request(s) created successfully.',
+                    success_count=len(leaves),
+                ),
+                'next': {
+                    'type': 'ir.actions.act_window',
+                    'name': self.env._('Generated Time Off'),
+                    'views': [
+                        [self.env.ref('hr_holidays.hr_leave_view_tree').id, "list"],
+                        [self.env.ref('hr_holidays.hr_leave_view_form_manager').id, "form"],
+                    ],
+                    'view_mode': 'list',
+                    'res_model': 'hr.leave',
+                    'domain': [('id', 'in', leaves.ids)],
+                    'context': {'active_id': False},
+                },
             },
         }
 

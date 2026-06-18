@@ -20,6 +20,10 @@ class HrLeave(models.Model):
         vals['work_entry_type_id'] = self.holiday_status_id.work_entry_type_id.id
         return vals
 
+    def _postprocess_split_leaves(self):
+        super()._postprocess_split_leaves()
+        self.filtered(lambda leave: leave.state == 'validate')._cancel_work_entry_conflict()
+
     def _cancel_work_entry_conflict(self):
         """
         Creates a leave work entry for each hr.leave in self.
