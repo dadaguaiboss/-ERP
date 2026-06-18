@@ -54,6 +54,11 @@ class ProjectTask(models.Model):
         for task in self:
             task.remaining_hours_so = mapped_remaining_hours[task._origin.id]
 
+    @api.depends('timesheet_ids')
+    def _compute_portal_timesheet_ids(self):
+        for task in self:
+            task.portal_timesheet_ids = task.timesheet_ids.filtered(lambda ts : not ts.so_line or ts.so_line.state != 'draft')
+
     @api.model
     def _search_remaining_hours_so(self, operator, value):
         return [('sale_line_id.remaining_hours', operator, value)]
@@ -104,6 +109,7 @@ class ProjectTask(models.Model):
                 ('company_id', '=?', self.company_id.id),
                 ('order_partner_id', 'child_of', self.partner_id.commercial_partner_id.id),
                 ('remaining_hours', '>', 0),
+                ('state', '=', 'sale'),
             ],
         ])
         if self.project_id.pricing_type != 'task_rate' and self.project_sale_order_id and self.partner_id.commercial_partner_id == self.project_id.partner_id.commercial_partner_id:

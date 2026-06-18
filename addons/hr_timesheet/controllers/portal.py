@@ -184,5 +184,4 @@ class TimesheetProjectCustomerPortal(ProjectCustomerPortal):
         values.update(
             is_uom_day=request.env['account.analytic.line']._is_timesheet_encode_uom_day(),
         )
-
         return values
