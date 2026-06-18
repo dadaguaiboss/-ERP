@@ -176,9 +176,24 @@ class AccountMoveSend(models.AbstractModel):
         if method == 'peppol':
             partner = move.partner_id.commercial_partner_id.with_company(move.company_id)
             invoice_edi_format = move_data.get('invoice_edi_format') or partner._get_peppol_edi_format()
+
+            ResPartner = self.env['res.partner'].with_company(move.company_id)
+            if partner.peppol_verification_state == 'not_valid' and partner.peppol_eas == '9925':
+                # only for BE participants
+                # if the participant is not reachable via 9925, try with 0208.
+                partner_endpoint = partner.peppol_endpoint
+                if partner_endpoint[:2].upper() == 'BE':
+                    partner_endpoint = partner_endpoint[2:]
+                if (
+                    not ResPartner._build_error_peppol_endpoint('0208', partner_endpoint)
+                    and ResPartner._get_peppol_verification_state(partner_endpoint, '0208', invoice_edi_format) == 'valid'
+                ):
+                    partner.peppol_eas = '0208'
+                    partner.peppol_endpoint = partner_endpoint
+
             result = all([
                 self._is_applicable_to_company(method, move.company_id),
-                self.env['res.partner'].with_company(move.company_id)._get_peppol_verification_state(partner.peppol_endpoint, partner.peppol_eas, invoice_edi_format) == 'valid',
+                ResPartner._get_peppol_verification_state(partner.peppol_endpoint, partner.peppol_eas, invoice_edi_format) == 'valid',
                 move.company_id.account_peppol_proxy_state != 'rejected',
                 move._need_ubl_cii_xml(invoice_edi_format) or move.ubl_cii_xml_id and not move.peppol_is_sent,
             ])
