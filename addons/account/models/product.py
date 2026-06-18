@@ -7,7 +7,6 @@ from odoo.tools import format_amount, frozendict
 from odoo.tools.misc import split_every
 from odoo.tools.constants import PREFETCH_MAX
 
-
 ACCOUNT_DOMAIN = "[('account_type', 'not in', ('asset_receivable','liability_payable','asset_cash','liability_credit_card','off_balance'))]"
 
 
@@ -115,7 +114,7 @@ class ProductTemplate(models.Model):
     def _construct_tax_string(self, price):
         currency = self.currency_id
         res = self.taxes_id._filter_taxes_by_company(self.env.company).compute_all(
-            price, product=self, partner=self.env['res.partner']
+            price, product=self, partner=self.env['res.partner'],
         )
         joined = []
         included = res['total_included']
@@ -222,9 +221,176 @@ class ProductProduct(models.Model):
     def _get_product_accounts(self):
         return self.product_tmpl_id._get_product_accounts()
 
+    @api.model
+    def _adapt_document_values_to_product(self, previous_document_values, product):
+        previous_product = previous_document_values.get('product')
+        if previous_product is None or product is None or previous_product == product:
+            return
+
+        previous_document_values['product'] = product
+        document_type = previous_document_values['document_type']
+        if not product or document_type not in ('sale', 'purchase'):
+            return
+
+        company = previous_document_values['company']
+        if document_type == 'sale':
+            previous_document_values['taxes'] = product.taxes_id._filter_taxes_by_company(company)
+            previous_document_values['price_unit'] = product.with_company(company).lst_price
+        else:
+            previous_document_values['taxes'] = self.supplier_taxes_id._filter_taxes_by_company(company)
+            previous_document_values['price_unit'] = product.with_company(company).standard_price
+
+        previous_document_values['document_tax_mode'] = company.account_price_include
+        previous_document_values['uom'] = product.uom_id
+        previous_document_values['currency'] = product.currency_id or product.company_id.currency_id or company.currency_id
+        previous_document_values['fiscal_position'] = False
+
+    @api.model
+    def _adapt_document_values_to_currency(self, previous_document_values, currency):
+        previous_currency = previous_document_values.get('currency')
+        if previous_currency is None or currency is None or previous_currency == currency:
+            return
+
+        previous_document_values['currency'] = currency
+        if not previous_currency or not currency:
+            return
+
+        previous_document_values['price_unit'] = previous_currency._convert(
+            previous_document_values['price_unit'],
+            currency,
+            previous_document_values['company'],
+            previous_document_values['document_date'],
+            round=False,
+        )
+
+    @api.model
+    def _adapt_document_values_to_taxes(self, previous_document_values, taxes):
+        previous_taxes = previous_document_values.get('taxes')
+        if previous_taxes is None or taxes is None or previous_taxes == taxes:
+            return
+
+        previous_document_values['taxes'] = taxes
+
+    @api.model
+    def _adapt_document_values_to_uom(self, previous_document_values, uom):
+        previous_uom = previous_document_values.get('uom')
+        if uom is None or previous_uom is None or previous_uom == uom:
+            return
+
+        previous_document_values['uom'] = uom
+        if not uom or not previous_uom:
+            return
+
+        previous_document_values['price_unit'] = previous_uom._compute_price(previous_document_values['price_unit'], uom)
+
+    @api.model
+    def _adapt_document_values_to_document_tax_mode(self, previous_document_values, document_tax_mode):
+        previous_document_tax_mode = previous_document_values.get('document_tax_mode')
+        if previous_document_tax_mode is None or document_tax_mode is None or previous_document_tax_mode == document_tax_mode:
+            return
+
+        previous_document_values['document_tax_mode'] = document_tax_mode
+        if not document_tax_mode or not previous_document_values['taxes']:
+            return
+
+        results = previous_document_values['taxes']._get_tax_details(
+            price_unit=previous_document_values['price_unit'],
+            quantity=1.0,
+            rounding_method='round_globally',
+            product=previous_document_values['product'],
+            product_uom=previous_document_values['uom'],
+            document_tax_mode=previous_document_tax_mode,
+        )
+        if document_tax_mode == 'tax_included':
+            price_unit = results['total_included']
+            for tax in results['taxes_data']:
+                if tax['tax'].price_include_override == 'tax_excluded':
+                    price_unit -= tax['tax_amount']
+        else:
+            price_unit = results['total_excluded']
+            for tax in results['taxes_data']:
+                if tax['tax'].price_include_override == 'tax_included':
+                    price_unit += tax['tax_amount']
+
+        previous_document_values['price_unit'] = price_unit
+
+    @api.model
+    def _adapt_document_values_to_fiscal_position(self, previous_document_values, fiscal_position):
+        """ Adapt the product values to the fiscal position.
+
+        :param product_values:     The product values created by '_get_default_product_values' or prepared in
+                                   '_get_line_price_unit'.
+        :param fiscal_position:    The fiscal position to adapt to.
+        :return:                   A dictionary of adapted product values.
+        """
+        previous_fiscal_position = previous_document_values.get('fiscal_position')
+        if previous_fiscal_position is None or fiscal_position is None or previous_fiscal_position == fiscal_position:
+            return
+
+        previous_document_values['fiscal_position'] = fiscal_position
+        if not fiscal_position:
+            return
+
+        taxes = previous_document_values['taxes']
+        if not taxes:
+            return
+
+        taxes_after_fp = fiscal_position.map_tax(taxes)
+        if taxes == taxes_after_fp:
+            return
+
+        previous_document_values['price_unit'] = taxes._adapt_price_unit_to_another_taxes(
+            price_unit=previous_document_values['price_unit'],
+            product=previous_document_values['product'],
+            original_taxes=taxes,
+            new_taxes=taxes_after_fp,
+            document_tax_mode=previous_document_values['document_tax_mode'],
+        )
+        previous_document_values['taxes'] = taxes_after_fp
+
+    def _serialize_price_unit_json(self, price_unit_json):
+        if not price_unit_json:
+            return None
+
+        values = dict(price_unit_json)
+
+        # Can't changed because it's the nature of the document itself. No need to store it then.
+        values.pop('document_type', None)
+
+        if company := values.pop('company', None):
+            values['company'] = company.id
+        if product := values.pop('product', None):
+            values['product'] = product.id
+        if uom := values.pop('uom', None):
+            values['uom'] = uom.id
+        if taxes := values.pop('taxes', None):
+            values['taxes'] = taxes.ids
+        if currency := values.pop('currency', None):
+            values['currency'] = currency.id
+        if fiscal_position := values.pop('fiscal_position', None):
+            values['fiscal_position'] = fiscal_position.id
+        return values
+
+    def _unserialize_price_unit_json(self, price_unit_json):
+        values = dict(price_unit_json or {})
+        if values.get('company'):
+            values['company'] = self.env['res.company'].browse(values['company'])
+        if values.get('product'):
+            values['product'] = self.env['product.product'].browse(values['product'])
+        if values.get('uom'):
+            values['uom'] = self.env['uom.uom'].browse(values['uom'])
+        if values.get('taxes'):
+            values['taxes'] = self.env['account.tax'].browse(values['taxes'])
+        if values.get('currency'):
+            values['currency'] = self.env['res.currency'].browse(values['currency'])
+        if values.get('fiscal_position'):
+            values['fiscal_position'] = self.env['account.fiscal.position'].browse(values['fiscal_position'])
+        return values
+
     def _get_tax_included_unit_price(self, company, currency, document_date, document_type,
         is_refund_document=False, product_uom=None, product_currency=None,
-        product_price_unit=None, product_taxes=None, fiscal_position=None
+        product_price_unit=None, product_taxes=None, fiscal_position=None,
+        document_tax_mode=None, product_values=None,
     ):
         """ Helper to get the price unit from different models.
             This is needed to compute the same unit price in different models (sale order, account move, etc.) with same parameters.
@@ -279,6 +445,7 @@ class ProductProduct(models.Model):
         self, product_price_unit, product_taxes,
         fiscal_position=None,
         product_taxes_after_fp=None,
+        document_tax_mode=None,
     ):
         if not product_taxes:
             return product_price_unit
@@ -294,6 +461,7 @@ class ProductProduct(models.Model):
             product=self,
             original_taxes=product_taxes,
             new_taxes=product_taxes_after_fp,
+            document_tax_mode=document_tax_mode,
         )
 
     @api.depends('lst_price', 'product_tmpl_id', 'taxes_id')

@@ -245,6 +245,7 @@ class AccountMoveLine(models.Model):
     )
     # Technical field holding custom data for the taxes computation engine.
     extra_tax_data = fields.Json()
+    document_tax_mode = fields.Selection(related='move_id.document_tax_mode')
 
     # === Reconciliation fields === #
     amount_residual = fields.Monetary(
@@ -405,8 +406,19 @@ class AccountMoveLine(models.Model):
     # === Price fields === #
     price_unit = fields.Float(
         string='Unit Price',
-        compute="_compute_price_unit", store=True, readonly=False, precompute=True,
+        compute='_compute_price_unit',
+        inverse='_inverse_price_unit',
+        store=True,
+        readonly=False,
+        precompute=True,
         min_display_digits='Product Price',
+    )
+    # Technical field storing last computed values for price_unit computation.
+    price_unit_json = fields.Json(
+        compute='_compute_price_unit',
+        store=True,
+        precompute=True,
+        readonly=False,
     )
     price_subtotal = fields.Monetary(
         string='Subtotal',
@@ -1117,27 +1129,79 @@ class AccountMoveLine(models.Model):
             line.price_subtotal = base_line['tax_details']['total_excluded_currency']
             line.price_total = base_line['tax_details']['total_included_currency']
 
-    @api.depends('product_id', 'product_uom_id')
-    def _compute_price_unit(self):
-        for line in self:
-            if not line.product_id or line.display_type in ('line_section', 'line_subsection', 'line_note') or line.is_imported:
-                continue
-            if line.move_id.is_sale_document(include_receipts=True):
-                document_type = 'sale'
-            elif line.move_id.is_purchase_document(include_receipts=True):
-                document_type = 'purchase'
-            else:
-                document_type = 'other'
-            line.price_unit = line.product_id._get_tax_included_unit_price(
-                line.move_id.company_id,
-                line.move_id.currency_id,
-                line.move_id.date,
-                document_type,
-                fiscal_position=line.move_id.fiscal_position_id,
-                product_uom=line.product_uom_id,
+    def _adapt_price_unit(self, keep_line_price_unit_value=False):
+        def export(values):
+            return (
+                values['price_unit'],
+                {
+                    'product': values['product'],
+                    'uom': values['uom'],
+                    'currency': values['currency'],
+                    'fiscal_position': values['fiscal_position'],
+                    'document_tax_mode': values['document_tax_mode'],
+                },
             )
 
-    @api.depends('product_id', 'product_uom_id')
+        self.ensure_one()
+        base_line = self.move_id._prepare_product_base_line_for_taxes_computation(self)
+        if (
+            not self.move_id.is_invoice(include_receipts=True)
+            or self.display_type != 'product'
+            or (
+                self.is_imported
+                and self.price_unit_json
+                and self.document_tax_mode == self.price_unit_json['document_tax_mode']
+            )
+            or base_line['special_type']
+        ):
+            return self.price_unit, None
+
+        if self.move_id.is_sale_document(include_receipts=True):
+            document_type = 'sale'
+        else:
+            document_type = 'purchase'
+
+        company = self.company_id or self.env.company
+        currency = self.currency_id or company.currency_id
+        Product = self.env['product.product']
+
+        price_unit_json = Product._unserialize_price_unit_json(self.price_unit_json)
+        previous_document_values = {
+            'document_type': document_type,
+            'company': company,
+            'document_date': self.date or fields.Date.context_today(self),
+
+            'price_unit': self.price_unit,
+            'product': price_unit_json.get('product', False),
+            'uom': price_unit_json.get('uom', False),
+            'taxes': price_unit_json.get('taxes', []),
+            'currency': price_unit_json.get('currency', False),
+            'fiscal_position': price_unit_json.get('fiscal_position', False),
+            'document_tax_mode': price_unit_json.get('document_tax_mode', False),
+        }
+        Product._adapt_document_values_to_product(previous_document_values, self.product_id)
+        if keep_line_price_unit_value:
+            previous_document_values['price_unit'] = self.price_unit
+        Product._adapt_document_values_to_fiscal_position(previous_document_values, self.move_id.fiscal_position_id)
+        Product._adapt_document_values_to_currency(previous_document_values, currency)
+        Product._adapt_document_values_to_taxes(previous_document_values, self.tax_ids)
+        Product._adapt_document_values_to_uom(previous_document_values, self.product_uom_id)
+        Product._adapt_document_values_to_document_tax_mode(previous_document_values, self.move_id.document_tax_mode)
+        return export(previous_document_values)
+
+    @api.depends('product_id', 'product_uom_id', 'document_tax_mode')
+    def _compute_price_unit(self):
+        for line in self:
+            line.price_unit, price_unit_json = line._adapt_price_unit()
+            line.price_unit_json = self.env['product.product']._serialize_price_unit_json(price_unit_json)
+
+    @api.onchange('price_unit')
+    def _inverse_price_unit(self):
+        for line in self:
+            price_unit_json = line._adapt_price_unit(keep_line_price_unit_value=True)[1]
+            line.price_unit_json = self.env['product.product']._serialize_price_unit_json(price_unit_json)
+
+    @api.depends('product_id')
     def _compute_tax_ids(self):
         for line in self:
             if line.display_type in ('line_section', 'line_subsection', 'line_note', 'payment_term', 'cogs') or line.is_imported:

@@ -207,6 +207,7 @@ class SaleOrderLine(models.Model):
         check_company=True,
         domain="[('type_tax_use', '=', 'sale'), ('country_id', '=', tax_country_id)]",
     )
+    document_tax_mode = fields.Selection(related='order_id.document_tax_mode')
 
     # Tech field caching pricelist rule used for price & discount computation
     pricelist_item_id = fields.Many2one(
@@ -216,13 +217,20 @@ class SaleOrderLine(models.Model):
     price_unit = fields.Float(
         string="Unit Price",
         compute="_compute_price_unit",
+        inverse="_inverse_price_unit",
         min_display_digits="Product Price",
         store=True,
         readonly=False,
         required=True,
         precompute=True,
     )
-    technical_price_unit = fields.Float()
+    # Technical field storing last computed values for price_unit computation.
+    price_unit_json = fields.Json(
+        compute='_compute_price_unit',
+        store=True,
+        precompute=True,
+        readonly=False,
+    )
 
     discount = fields.Float(
         string="Discount (%)",
@@ -655,7 +663,6 @@ class SaleOrderLine(models.Model):
                     and result != line.tax_ids
                 ):
                     line.env.add_to_compute(self._fields["price_unit"], line)
-
                 # If company_id is set, always filter taxes by the company
                 line.tax_ids = result
 
@@ -675,36 +682,102 @@ class SaleOrderLine(models.Model):
                     **line._get_pricelist_kwargs(),
                 )
 
-    @api.depends("product_id", "product_uom_id", "product_uom_qty")
-    def _compute_price_unit(self):
-        def has_manual_price(line):
-            # `line.currency_id` can be False for NewId records
-            currency = (
-                line.currency_id or line.company_id.currency_id or line.env.company.currency_id
+    def _adapt_price_unit(self, keep_line_price_unit_value=False):
+        def export(values):
+            return (
+                values['price_unit'],
+                {
+                    'product': values['product'],
+                    'uom': values['uom'],
+                    'currency': values['currency'],
+                    'fiscal_position': values['fiscal_position'],
+                    'document_tax_mode': values['document_tax_mode'],
+                    'display_price': values['display_price'],
+                },
             )
-            return currency.compare_amounts(line.technical_price_unit, line.price_unit)
 
-        force_recompute = self.env.context.get("force_price_recomputation")
+        self.ensure_one()
+        base_line = self._prepare_base_line_for_taxes_computation()
+        if (
+            self._is_delivery()
+            or self.qty_invoiced > 0
+            or (self.product_id.reinvoice_policy == "cost" and self.is_expense)
+            or base_line['special_type']
+        ):
+            return self.price_unit, None
+
+        company = self.company_id or self.env.company
+        currency = self.currency_id or company.currency_id
+        Product = self.env['product.product']
+
+        price_unit_json = Product._unserialize_price_unit_json(self.price_unit_json)
+        previous_document_values = {
+            'document_type': 'sale',
+            'company': company,
+            'document_date': self.order_id.date_order or fields.Date.context_today(self),
+
+            'price_unit': self.price_unit,
+            'product': price_unit_json.get('product', False),
+            'uom': price_unit_json.get('uom', False),
+            'taxes': price_unit_json.get('taxes', []),
+            'currency': price_unit_json.get('currency', False),
+            'fiscal_position': price_unit_json.get('fiscal_position', False),
+            'document_tax_mode': price_unit_json.get('document_tax_mode', False),
+        }
+
+        # 'display_price' is the new default price unit.
+        # 'previous_display_price' is the default price unit used to compute the current values in 'price_unit_json'.
+        # Since 'previous_display_price' might have been computed with another UOM, we need to update it to be able
+        # to compare it with 'display_price'.
+        display_price = self._get_display_price()
+        previous_display_price = price_unit_json.get('display_price')
+        if previous_display_price is not None:
+            display_price_previous_document_values = {
+                'uom': previous_document_values['uom'],
+                'price_unit': previous_display_price,
+            }
+            Product._adapt_document_values_to_uom(display_price_previous_document_values, self.product_uom_id)
+            previous_display_price = display_price_previous_document_values['price_unit']
+
+        if keep_line_price_unit_value:
+            mode = 'manual_price_unit'
+        elif display_price == previous_display_price:
+            mode = 'continue_with_current_price_unit'
+        else:
+            mode = 'reload_from_display_price'
+
+        if mode == 'reload_from_display_price':
+            previous_document_values['product'] = False
+            previous_document_values['uom'] = self.product_uom_id
+            previous_document_values['currency'] = currency
+        Product._adapt_document_values_to_product(previous_document_values, self.product_id)
+        if mode == 'reload_from_display_price':
+            previous_document_values['price_unit'] = display_price
+            previous_document_values['uom'] = self.product_uom_id
+            previous_document_values['currency'] = currency
+        elif mode == 'manual_price_unit':
+            previous_document_values['price_unit'] = self.price_unit
+        Product._adapt_document_values_to_fiscal_position(previous_document_values, self.order_id.fiscal_position_id)
+        if mode in ('manual_price_unit', 'continue_with_current_price_unit'):
+            Product._adapt_document_values_to_currency(previous_document_values, currency)
+            Product._adapt_document_values_to_taxes(previous_document_values, self.tax_ids)
+            Product._adapt_document_values_to_uom(previous_document_values, self.product_uom_id)
+        Product._adapt_document_values_to_document_tax_mode(previous_document_values, self.order_id.document_tax_mode)
+        previous_document_values['display_price'] = display_price
+        return export(previous_document_values)
+
+    @api.depends("product_id", "product_uom_id", "product_uom_qty", "document_tax_mode")
+    def _compute_price_unit(self):
         for line in self:
-            # Don't compute the price for deleted lines or lines for which the
-            # price unit doesn't come from the product.
-            if not line.order_id or line.is_downpayment or line._is_global_discount():
-                continue
+            line.price_unit, price_unit_json = line._adapt_price_unit()
+            line.price_unit_json = self.env['product.product']._serialize_price_unit_json(price_unit_json)
 
-            # check if the price has been manually set or there is already invoiced amount.
-            # if so, the price shouldn't change as it might have been manually edited.
-            if (
-                (not force_recompute and has_manual_price(line))
-                or line.qty_invoiced > 0
-                or (line.product_id.reinvoice_policy == "cost" and line.is_expense)
-            ):
-                continue
-            line = line.with_context(sale_write_from_compute=True)
-            if not line.product_uom_id or not line.product_id:
-                line.price_unit = 0.0
-                line.technical_price_unit = 0.0
-            else:
-                line._reset_price_unit()
+    @api.onchange('price_unit')
+    def _inverse_price_unit(self):
+        for line in self:
+            price_unit_json = line._adapt_price_unit(keep_line_price_unit_value=True)[1]
+            if price_unit_json:
+                line.price_unit_json = self.env['product.product']._serialize_price_unit_json(price_unit_json)
 
     @api.depends("is_storable", "product_uom_qty", "qty_delivered", "state", "product_uom_id")
     def _compute_display_qty_widget(self):
@@ -731,17 +804,6 @@ class SaleOrderLine(models.Model):
                 to_date=schedule_date
             ).virtual_available
             line.qty_available_today = line.product_id.free_qty
-
-    def _reset_price_unit(self):
-        self.ensure_one()
-
-        line = self.with_company(self.company_id)
-        price = line._get_display_price()
-        product_taxes = line.product_id.taxes_id._filter_taxes_by_company(line.company_id)
-        price_unit = line.product_id._get_tax_included_unit_price_from_price(
-            price, product_taxes=product_taxes, fiscal_position=line.order_id.fiscal_position_id
-        )
-        line.update({"price_unit": price_unit, "technical_price_unit": price_unit})
 
     def _get_order_date(self):
         self.ensure_one()
@@ -790,7 +852,8 @@ class SaleOrderLine(models.Model):
         :rtype: float
         """
         self.ensure_one()
-        self.product_id.ensure_one()
+        if not self.product_id:
+            return self.price_unit
 
         return self.pricelist_item_id._compute_price(
             product=self.product_id.with_context(**self._get_product_price_context()),
@@ -954,6 +1017,7 @@ class SaleOrderLine(models.Model):
             "currency_id": self.order_id.currency_id or company.currency_id,
             "rate": self.order_id.currency_rate,
             "name": self.name,
+            "document_tax_mode": self.order_id.document_tax_mode,
         }
         if self._is_global_discount():
             base_values["special_type"] = "global_discount"
@@ -1596,12 +1660,6 @@ class SaleOrderLine(models.Model):
             if vals.get("display_type") or self.default_get(["display_type"]).get("display_type"):
                 vals["product_uom_qty"] = 0.0
 
-            if "technical_price_unit" in vals and "price_unit" not in vals:
-                # price_unit field was set as readonly in the view (but technical_price_unit not)
-                # the field is not sent by the client and expected to be recomputed, but isn't
-                # because technical_price_unit is set.
-                vals.pop("technical_price_unit")
-
         lines = super().create(vals_list)
         for line in lines:
             linked_line = line._get_linked_line()
@@ -1623,12 +1681,6 @@ class SaleOrderLine(models.Model):
                 line.order_id.message_post(body=msg)
 
         return lines
-
-    def _add_precomputed_values(self, vals_list):
-        super()._add_precomputed_values(vals_list)
-        for vals in vals_list:
-            if "price_unit" in vals and "technical_price_unit" not in vals:
-                vals["technical_price_unit"] = vals["price_unit"]
 
     def write(self, vals):
         values = vals
@@ -1664,16 +1716,6 @@ class SaleOrderLine(models.Model):
                     != 0
                 )
             )._update_line_quantity(values)
-
-        if (
-            "technical_price_unit" in values
-            and "price_unit" not in values
-            and not self.env.context.get("sale_write_from_compute")
-        ):
-            # price_unit field was set as readonly in the view (but technical_price_unit not)
-            # the field is not sent by the client and expected to be recomputed, but isn't
-            # because technical_price_unit is set.
-            values.pop("technical_price_unit")
 
         if "qty_delivered" in values:
             for line in self:
