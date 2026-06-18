@@ -1,8 +1,11 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import fields, models, api
+from markupsafe import Markup
+
+from odoo import api, fields, models
 from odoo.addons.mail.tools.discuss import Store
 from odoo.fields import Command
+from odoo.http import request
 
 
 class ResUsers(models.Model):
@@ -148,6 +151,72 @@ class ResUsers(models.Model):
                     .write({"user_ids": [Command.unlink(operator.id) for operator in lost_operators]})
                 return result
         return super().write(vals)
+
+    def authenticate(self, credential, user_agent_env):
+        auth_info = super().authenticate(credential, user_agent_env)
+        if request and auth_info.get("uid"):
+            token = request.cookies.get(self.env["mail.guest"]._cookie_name, "")
+            guest = self.env["mail.guest"]._get_guest_from_token(token)
+            env = self.env(user=auth_info["uid"])
+            if guest and not env.user._is_public():
+                env.user._join_livechat_sessions_from_guest(guest)
+        return auth_info
+
+    def _join_livechat_sessions_from_guest(self, guest):
+        self.ensure_one()
+        # sudo: discuss.channel - guest can access their livechat sessions
+        channels_to_join = self.env["discuss.channel"].sudo().search([
+            ("channel_member_ids.guest_id", "=", guest.id),
+            ("channel_partner_ids", "!=", self.partner_id.id),
+            ("channel_type", "=", "livechat"),
+            ("livechat_end_dt", "=", False),
+        ])
+        if not channels_to_join:
+            return self.env["discuss.channel.member"]
+        # sudo: discuss.channel.member - logged in user can replace their guest member with their user member
+        channels_to_join.channel_member_ids.filtered(lambda m: m.guest_id == guest).sudo().unlink()
+        messages = self.env["mail.message"].search([
+            ("author_guest_id", "=", guest.id),
+            ("model", "=", "discuss.channel"),
+            ("res_id", "in", channels_to_join.ids),
+        ])
+        messages.author_guest_id = None
+        messages.author_id = self.env.user.partner_id
+        messages_by_cid = messages.grouped("res_id")
+        stores = Store.Stores()
+        for cid, messages in messages_by_cid.items():
+            stores[channels_to_join.browse(cid)].add(
+                messages,
+                lambda res: (
+                    # sudo: mail.message: access to author_guest_id is allowed
+                    res.one("author_guest_id", "_store_avatar_fields", sudo=True),
+                    # sudo: mail.message: access to author_id is allowed
+                    res.one(
+                        "author_id",
+                        lambda res: (
+                            res.attr("is_company"),
+                            res.one("main_user_id", ["partner_id", "share"]),
+                            res.from_method("_store_avatar_fields"),
+                        ),
+                        dynamic_fields="_store_author_dynamic_fields",
+                        sudo=True,
+                    ),
+                ),
+            )
+        members = channels_to_join.with_context(guest=guest)._add_members(users=self.env.user, post_joined_message=False)
+        for member in members:
+            notif = self.env._(
+                "%(visitor)s authenticated as %(user)s.",
+                # sudo: mail.guest: accessing name for self guest is allowed
+                visitor=guest.sudo().name,
+                user=self.env.user.partner_id.name,
+            )
+            member.channel_id.message_post(
+                body=Markup('<div class="o_mail_notification" data-oe-type="o_mail_notification">%s</div>') % notif,
+                message_type="notification",
+                subtype_xmlid="mail.mt_comment",
+            )
+        return members
 
     def _store_init_global_fields(self, res: Store.FieldList):
         super()._store_init_global_fields(res)
