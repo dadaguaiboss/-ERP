@@ -1,4 +1,5 @@
 from odoo.tests.common import TransactionCase
+from odoo.exceptions import UserError
 from unittest import mock
 from datetime import datetime
 from freezegun import freeze_time
@@ -16,6 +17,16 @@ class TestIrMailServer(TransactionCase):
                 "google_gmail_access_token": "fake_access_token",
             }
         )
+        cls.fetchmail_server = cls.env["fetchmail.server"].create({
+            "name": "Gmail Fetchmail",
+            "server": "imap.gmail.com",
+            "port": 993,
+            "is_ssl": True,
+            "server_type": "gmail",
+            "state": "done",
+            "user": "user@example.com",
+            "google_gmail_refresh_token": "refresh-token",
+        })
 
     def test_generate_oauth2_string_token(self):
         """Testing the generation of the oauth2 token
@@ -71,3 +82,22 @@ class TestIrMailServer(TransactionCase):
                     mock_fetch_gmail_access_token.assert_not_called()
 
                 mock_logger.assert_called_once_with(*expected_log)
+
+    def test_fetchmail_gmail_revoked_oauth_raises_usererror(self):
+        """Clicking 'Fetch Now' on a Gmail server where authenticate() fails
+        for any reason should raise a UserError instead of a raw traceback.
+        """
+        mocked_connection = mock.Mock()
+        mocked_connection.authenticate.side_effect = Exception("Unexpected error")
+
+        with (
+            self.enter_registry_test_mode(),
+            self.registry.cursor() as cr,
+            mock.patch("odoo.addons.mail.models.fetchmail.IMAP4Connection", return_value=mocked_connection),
+            mock.patch(
+                "odoo.addons.google_gmail.models.google_gmail_mixin.GoogleGmailMixin._generate_oauth2_string",
+                return_value="user=user@example.com\1auth=Bearer fake_token\1\1",
+            ),
+            self.assertRaisesRegex(UserError, 'Please reconnect your Gmail account'),
+        ):
+            self.fetchmail_server.with_env(self.fetchmail_server.env(cr=cr)).fetch_mail()
