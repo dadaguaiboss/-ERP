@@ -65,7 +65,7 @@ export class CustomerAddress extends Interaction {
 
             this.addressFields.forEach((fname) => {
                 if (data.address_fields.includes(fname)) {
-                    // dont reload state at first loading (done in qweb)
+                    // dont reload choices at first loading (done in qweb)
                     if (!init && data.selection && fname in data.selection) {
                         // Configure the options for relational fields
                         this._setFieldChoices(fname, data.selection[fname].data);

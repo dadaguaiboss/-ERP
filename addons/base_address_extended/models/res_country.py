@@ -40,6 +40,9 @@ class ResCountry(models.Model):
 
         return self.env["res.city"].search_read(
             domain,
-            ["id", "name", "zipcode", "state_id"],
+            self._get_cities_fields_to_fetch(),
             load='',  # we only want the ids of relational fields
         )
+
+    def _get_cities_fields_to_fetch(self):
+        return ["id", "name", "zipcode", "state_id"]
