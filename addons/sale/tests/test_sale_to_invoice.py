@@ -1710,7 +1710,7 @@ class TestSaleToInvoice(TestSaleCommon):
                 "active_id": sale_order.id,
                 "default_journal_id": self.company_data["default_journal_sale"].id,
             })
-            .create({"advance_payment_method": "percentage", "amount": 10})
+            .create({"advance_payment_method": "fixed", "amount": 10})
         )
         action_values = wizard.create_invoices()
 
