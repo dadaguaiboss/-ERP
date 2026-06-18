@@ -1,7 +1,18 @@
 import { Editor } from "@html_editor/editor";
 import { LocalOverlayContainer } from "@html_editor/local_overlay_container";
+import { isVisible } from "@html_editor/utils/dom_info";
 import { loadIframe, loadIframeBundles } from "@mail/convert_inline/iframe_utils";
-import { Component, onMounted, onWillDestroy, onWillUnmount, props, status, proxy, t } from "@odoo/owl";
+import {
+    Component,
+    onMounted,
+    onWillDestroy,
+    onWillUnmount,
+    props,
+    status,
+    proxy,
+    t,
+    useEffect,
+} from "@odoo/owl";
 import { LazyComponent } from "@web/core/lazy_component";
 import { isBrowserSafari } from "@web/core/browser/feature_detection";
 import { localization } from "@web/core/l10n/localization";
@@ -13,6 +24,7 @@ import { closestScrollableY } from "@web/core/utils/scrolling";
 import { useThrottleForAnimation } from "@web/core/utils/timing";
 import { useLayoutEffect, useRef, useSubEnv } from "@web/owl2/utils";
 import { loadGoogleFonts } from "./mass_mailing_iframe_utils";
+import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 
 const IFRAME_VALUE_SELECTOR = ".o_mass_mailing_value";
 
@@ -26,6 +38,8 @@ export class MassMailingIframe extends Component {
         config: t.object(),
         iframeRef: t.function(),
         iframeWrapperRef: t.function(),
+        saveRecord: t.function(),
+        showFullscreen: t.boolean().optional(),
         showThemeSelector: t.boolean().optional(),
         showCodeView: t.boolean().optional(),
         toggleCodeView: t.function().optional(),
@@ -46,11 +60,22 @@ export class MassMailingIframe extends Component {
             localOverlayContainerKey: uniqueId("mass_mailing_iframe"),
         });
         this.state = proxy({
-            showFullscreen: false,
+            showFullscreen: this.props.showFullscreen,
             isMobile: false,
             ready: false,
+            editorReady: false,
+            emptyBody: false,
+            fullscreenButtonLabel: "",
+        });
+        useEffect(() => {
+            if (this.state.emptyBody) {
+                this.state.fullscreenButtonLabel = _t("Start Designing");
+            } else {
+                this.state.fullscreenButtonLabel = _t("Edit Design");
+            }
         });
         this.iframeLoaded = Promise.withResolvers();
+        useHotkey("escape", () => this.saveAndClose());
         onMounted(() => {
             this.setupIframe();
         });
@@ -299,7 +324,18 @@ export class MassMailingIframe extends Component {
             overlayRef: this.overlayRef,
             iframeLoaded: this.iframeLoaded.promise,
             snippetsName: "mass_mailing.email_designer_snippets",
-            config: this.props.config,
+            config: {
+                ...this.props.config,
+                onEditorReady: () => {
+                    this.props.config.onEditorReady?.();
+                    this.state.editorReady = true;
+                    if (isVisible(this.editor.editable)) {
+                        this.state.emptyBody = false;
+                    } else {
+                        this.state.emptyBody = true;
+                    }
+                },
+            },
             isMobile: this.state.isMobile,
             toggleMobile: () => {
                 this.iframeRef.el.contentDocument.body.scrollTop = 0;
@@ -331,6 +367,18 @@ export class MassMailingIframe extends Component {
     retargetLink(link) {
         link.setAttribute("target", "_blank");
         link.setAttribute("rel", "noreferrer");
+    }
+
+    async saveAndClose() {
+        if (isVisible(this.editor.editable)) {
+            this.state.emptyBody = false;
+        } else {
+            this.state.emptyBody = true;
+        }
+        if (this.state.showFullscreen) {
+            this.toggleFullScreen();
+            await this.props.saveRecord();
+        }
     }
 
     toggleFullScreen() {
