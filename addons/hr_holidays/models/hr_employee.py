@@ -368,12 +368,13 @@ class HrEmployee(models.Model):
             'name': _('Time Off'),
             'type': 'ir.actions.act_window',
             'res_model': 'hr.leave',
-            'views': [[self.env.ref('hr_holidays.hr_leave_view_tree').id, 'list'], [self.env.ref('hr_holidays.hr_leave_employee_view_dashboard').id, 'calendar']],
+            'views': [[self.env.ref('hr_holidays.hr_leave_view_tree').id, 'list'], [self.env.ref('hr_holidays.hr_leave_employee_view_dashboard').id, 'calendar'], [self.env.ref('hr_holidays.hr_leave_view_form').id, 'form']],
             'domain': [('employee_id', '=', self.id)],
             'context': {
                 'search_default_filter_date_from': 1,
                 'search_default_group_date_from': 1,
                 'default_employee_id': self.id,
+                'is_coming_from_smart_button': True,
             },
         }
 
