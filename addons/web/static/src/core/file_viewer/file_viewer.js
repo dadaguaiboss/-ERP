@@ -34,6 +34,7 @@ export class FileViewer extends Component {
         startIndex: t.any(),
         close: t.any().optional(),
         modal: t.any().optional(true),
+        onUnlink: t.function().optional(),
     });
 
     iframeViewerPdfRef = signal(null);
@@ -333,6 +334,13 @@ export class FileViewer extends Component {
         }
         style += `background: repeating-conic-gradient(#ccc 0deg 90deg, #fff 90deg 180deg) 50% / 20px 20px;`;
         return style;
+    }
+
+    async onClickUnlink() {
+        const confirmed = await this.props.onUnlink(this.state.file);
+        if (confirmed) {
+            this.close();
+        }
     }
 
     onClickPrint() {
