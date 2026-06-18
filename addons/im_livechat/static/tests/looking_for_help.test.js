@@ -43,8 +43,7 @@ test("Show looking for help in the sidebar", async () => {
         livechat_member_type: "visitor",
     });
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openDiscuss("tab:livechat");
     await click("button:text('Help Needed')");
     await contains(".o-mail-MessagingMenuItem:has(:text(bob))");
     await waitForChannels(["im_livechat.looking_for_help"]);
@@ -195,8 +194,7 @@ test("Expertise matching hint is shown in the sidebar when chat is looking for h
         { channel_id: janeChannelId, partner_id: janePartnerId, livechat_member_type: "visitor" },
     ]);
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openDiscuss("tab:livechat");
     await click("button:text('Help needed')");
     await waitFor(".o-mail-MessagingMenuItem:has(:text(bob)) .fa-star");
     await waitFor(".o-mail-MessagingMenuItem:has(:text(jane))");

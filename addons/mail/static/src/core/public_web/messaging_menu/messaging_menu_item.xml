@@ -4,23 +4,16 @@
 <t t-name="mail.MessagingMenuItem">
     <t t-set="itemProps" t-value="this.notificationItemProps"/>
     <div class="o-mail-MessagingMenuItem" t-ref="this.root">
-        <NotificationItem t-if="itemProps" t-props="itemProps" isActive="this.env.inDiscussApp and this.props.thread?.eq(this.store.discuss.thread)">
+        <NotificationItem t-if="itemProps" t-props="itemProps">
             <t t-set-slot="name">
-                <i t-if="this.prependNameWithStar" class="fa fa-star text-warning me-1" role="img"/>
-                <div t-if="this.thread?.channel?.parent_channel_id" class="d-flex align-items-center">
-                    <span class="text-truncate flex-shrink-0 opacity-75 mw-50" t-out="this.thread.channel.parent_channel_id.displayName"/>
-                    <i class="oi oi-chevron-right o-xsmaller mx-1"/>
-                    <span class="text-truncate" t-out="this.thread.displayName"/>
-                </div>
-                <t t-else=""><Priority t-if="this.thread?.priority" thread="this.thread"/><span t-att-class="{'ms-1': this.thread?.priority}" t-out="this.thread?.displayName ?? this.props.message?.authorName"/></t>
+                <t name="itemNameBefore"/>
+                <t name="itemName"><Priority t-if="this.thread?.priority" thread="this.thread"/><span t-att-class="{'ms-1': this.thread?.priority}" t-out="this.thread?.displayName ?? this.props.message?.authorName"/></t>
             </t>
-            <t t-set-slot="name-extra"/>
+            <t t-set-slot="name-after"/>
             <t t-set-slot="body"><span class="o-mail-MessagingMenuItem-body" t-out="this.itemPreviewText"/></t>
-            <t t-set-slot="icon">
-                <CountryFlag t-if="this.channel?.showCorrespondentCountry" country="this.channel.correspondentCountry" class="'o-mail-NotificationItem-country position-absolute border shadow-sm'"/>
-            </t>
-            <t t-if="this.channel or this.props.message" t-set-slot="counterSideContent">
-                <div class="o-mail-MessagingMenu-actions h-100 w-100 z-1 position-absolute bottom-0 end-0 d-none">
+            <t t-set-slot="icon"/>
+            <t t-set-slot="counterSideContent">
+                <div t-if="this.showActions" class="o-mail-MessagingMenu-actions h-100 w-100 z-1 position-absolute bottom-0 end-0 d-none">
                     <Dropdown t-if="this.props.message"
                         position="'right-start'"
                         menuClass="'.o-mail-DropdownMenu o-discuss-dropdownMenu border-secondary my-0 mx-1 px-1 ' + this.store.discussDropdownMenuClass(this)"
@@ -38,26 +31,6 @@
                         </button>
                         <t t-set-slot="content">
                             <t t-set="partitionedActions" t-value="this.filteredMessageActionPartition"/>
-                            <ActionList actions="[partitionedActions.quick, partitionedActions.other, ...partitionedActions.group]" dropdown="true"/>
-                        </t>
-                    </Dropdown>
-                    <Dropdown t-if="this.channel"
-                        position="'right-start'"
-                        menuClass="'.o-mail-DropdownMenu o-discuss-dropdownMenu border-secondary my-0 mx-1 px-1 ' + this.store.discussDropdownMenuClass(this)"
-                        state="this.channelDropdownState"
-                        manual="true"
-                        noClasses="true"
-                    >
-                        <button
-                            class="btn btn-light rounded-circle d-flex h-100 w-100 align-items-center justify-content-center o-mail-DiscussApp-sidebarBgColor border"
-                            t-att-class="{ 'me-1': this.channel?.parent_channel_id, 'd-none': this.isMobileOS() }"
-                            t-att-title="this.actionsTitle"
-                            t-on-click.stop="() => this.channelDropdownState.isOpen ? this.channelDropdownState.close() : this.channelDropdownState.open()"
-                        >
-                            <i role="img" class="oi oi-fw oi-lg oi-ellipsis-h"/>
-                        </button>
-                        <t t-set-slot="content">
-                            <t t-set="partitionedActions" t-value="this.threadActions.partition"/>
                             <ActionList actions="[partitionedActions.quick, partitionedActions.other, ...partitionedActions.group]" dropdown="true"/>
                         </t>
                     </Dropdown>

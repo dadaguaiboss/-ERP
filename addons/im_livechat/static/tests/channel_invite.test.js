@@ -141,8 +141,7 @@ test("Partners invited most frequently by the current user come first", async ()
         ],
     });
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openDiscuss("tab:livechat");
     await click(".o-mail-NotificationItem:has(:text('Visitor #1'))");
     await contains(".o-livechat-ChannelInfoList"); // wait for auto-open of this panel
     await click("button[title='Members']");
@@ -224,8 +223,7 @@ test("Operator invite shows livechat_username", async () => {
         ],
     });
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openDiscuss("tab:livechat");
     await click(".o-mail-NotificationItem:has(:text('Visitor #1'))");
     await contains(".o-livechat-ChannelInfoList"); // wait for auto-open of this panel
     await click("button[title='Members']");

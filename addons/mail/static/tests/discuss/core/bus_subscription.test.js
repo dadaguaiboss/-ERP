@@ -105,8 +105,7 @@ test("bus subscription is refreshed when channel is left", async () => {
     );
     await start();
     await expect.waitForSteps(["subscribe"]);
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openDiscuss("tab:channel");
     await expect.waitForSteps([]);
     await click("[title='Thread Actions']");
     await click(".o-dropdown-item:contains('Leave Channel')");

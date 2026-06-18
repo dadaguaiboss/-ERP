@@ -4,6 +4,7 @@ import {
     defineMailModels,
     insertText,
     openDiscuss,
+    openMessagingMenu,
     start,
     startServer,
     triggerEvents,
@@ -18,7 +19,7 @@ defineMailModels();
 
 test("chat tab displays message when empty", async () => {
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-MessagingMenuEmpty .fw-bold:text('No messages yet!')");
     await contains(
         ".o-mail-MessagingMenuEmpty :text('Chat with your coworkers on desktop or on mobile.')"
@@ -57,7 +58,7 @@ test("filter unread chats from chat tab", async () => {
         new_message_separator: bobChatMessageId + 1,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-NotificationItem", { count: 2 });
     await click("button:text(Unread)");
     await contains("button.active:text(Unread)");
@@ -73,7 +74,7 @@ test("create new chat from chat tab", async () => {
     const partnerId = pyEnv["res.partner"].create({ name: "TestPartner" });
     pyEnv["res.users"].create({ partner_id: partnerId });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await click("button:has(.fa-plus):text(Chat)");
     await contains(".o-discuss-ChannelInvitation");
     await click(".o-discuss-ChannelInvitation-selectable:has(:text('TestPartner'))");
@@ -91,7 +92,7 @@ test("create new group chat from chat tab", async () => {
     pyEnv["res.users"].create({ partner_id: partner1Id });
     pyEnv["res.users"].create({ partner_id: partner2Id });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await click("button:has(.fa-plus):text(Chat)");
     await contains(".o-discuss-ChannelInvitation");
     await click(".o-discuss-ChannelInvitation-selectable:has(:text('TestPartner1'))");
@@ -105,8 +106,7 @@ test("create new group chat from chat tab", async () => {
 
 test("meeting tab displays message when empty", async () => {
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('Meetings')");
+    await openMessagingMenu("meeting");
     await contains(".o-mail-MessagingMenuEmpty .fw-bold:text('No video conference planned!')");
     await contains(
         ".o-mail-MessagingMenuEmpty :text('Collaborate with coworkers and customers in video calls. No install needed.')"
@@ -115,8 +115,7 @@ test("meeting tab displays message when empty", async () => {
 
 test("create new meeting from meeting tab", async () => {
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('Meetings')");
+    await openMessagingMenu("meeting");
     await click("button:text(Meeting)");
     await contains(".o-mail-Meeting");
 });
@@ -135,8 +134,7 @@ test("join most popular channel from empty channel tab", async () => {
         ],
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('Channels')");
+    await openMessagingMenu("channel");
     await contains(".o-mail-MessagingMenuEmpty");
     await contains(".o-mail-MessagingMenuEmptyChannel-popularChannels :text(General)");
     await contains(".o-mail-MessagingMenuEmptyChannel-popularChannels :text('2 followers')");
@@ -152,8 +150,7 @@ test("open channel kanban from channel tab", async () => {
         },
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('Channels')");
+    await openMessagingMenu("channel");
     await click("button:text(Browse)");
     await expect.waitForSteps(["mail.discuss_channel_action"]);
 });
@@ -201,8 +198,7 @@ test("tabs sort items by last_interest_dt", async () => {
         ],
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('Channels')");
+    await openMessagingMenu("channel");
     await contains(".o-mail-NotificationItem", { count: 4 });
     await contains(".o-mail-NotificationItem-name:eq(0):text(Alpha)");
     await contains(".o-mail-NotificationItem-name:eq(1):text(Beta)");
@@ -235,8 +231,7 @@ test("favorite channels are displayed first", async () => {
         },
     ]);
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('Channels')");
+    await openMessagingMenu("channel");
     await contains(".o-mail-NotificationItem", { count: 2 });
     await contains(".o-mail-NotificationItem-name:eq(0):text(Gamma):has(.fa-star)");
     await contains(".o-mail-NotificationItem-name:eq(1):text(Alpha')");
@@ -266,12 +261,12 @@ test("channel tab counter: initial unread count decrements after marking loaded 
         { author_id: partnerId, body: "msg", model: "discuss.channel", res_id: channel2Id },
     ]);
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     // From init_unread_ids before channels are loaded.
     await contains(
         ".o-mail-MessagingMenu-tab:has(:text('Channels')) .o-mail-MessagingMenu-tabCounter:text(2)"
     );
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await contains(".o-mail-NotificationItem", { count: 2 });
     // No double count after channels load.
     await contains(
@@ -321,12 +316,12 @@ test("message tab counter: initial unread count decrements after marking loaded 
         },
     ]);
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     // From init_unread_ids before messages are loaded.
     await contains(
         ".o-mail-MessagingMenu-tab:has(:text('Inbox')) .o-mail-MessagingMenu-tabCounter:text(2)"
     );
-    await click(".o-mail-MessagingMenu-tab:has(:text('Inbox'))");
+    await openMessagingMenu("inbox");
     await contains(".o-mail-NotificationItem", { count: 2 });
     // Respond to mark as read.
     await contains(
@@ -344,8 +339,7 @@ test("inbox tab displays message when empty", async () => {
     const pyEnv = await startServer();
     pyEnv["res.users"].write(serverState.userId, { notification_type: "inbox" });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('Inbox')");
+    await openMessagingMenu("inbox");
     await contains(".o-mail-MessagingMenuEmpty .fw-bold:text('You\\'re all caught up!')");
     await contains(".o-mail-MessagingMenuEmpty :text('New messages will appear here.')");
 });
@@ -354,8 +348,7 @@ test("history tab displays message when empty", async () => {
     const pyEnv = await startServer();
     pyEnv["res.users"].write(serverState.userId, { notification_type: "inbox" });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('History')");
+    await openMessagingMenu("history");
     await contains(".o-mail-MessagingMenuEmpty .fw-bold:text('No history messages')");
     await contains(
         ".o-mail-MessagingMenuEmpty :text('Messages marked as read will appear in the history.')"
@@ -380,7 +373,7 @@ test("bookmark tab is only shown when there are bookmarked messages", async () =
     await click(".o-dropdown-item:contains(Bookmark)");
     await contains(".o-mail-MessagingMenu-tab:has(:text('Bookmarks')):has(.badge:text(1))");
     await contains(".o-mail-MessagingMenu-tab", { count: 4 });
-    await click(".o-mail-MessagingMenu-tab:has(:text('Bookmarks'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='bookmark']");
     await contains(".o-mail-MessagingMenuItem .o-mail-NotificationItem-name:text(General)");
     await contains(
         ".o-mail-MessagingMenuItem .o-mail-NotificationItem-text:text('You: Hello there!')"
@@ -398,8 +391,7 @@ test("can search messages", async () => {
         bookmarked_partner_ids: [serverState.partnerId],
     });
     await start();
-    await openDiscuss(channelId);
-    await click(".o-mail-MessagingMenu-tab:has(:text('Bookmarks'))");
+    await openDiscuss("tab:bookmark");
     await contains(".o-mail-MessagingMenuItem:has(:text('You: This is a message'))");
     await insertText(".o-mail-DiscussSearch input", "message");
     await contains(".o-mail-MessagingMenuItem:has(:text('You: This is a message'))");
@@ -411,11 +403,10 @@ test("can search messages", async () => {
 test("replace notification tab by mailboxes tab according to user preference", async () => {
     mockPermission("notifications", "prompt");
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu("notification");
     await contains(
         ".o-mail-MessagingMenu-tab:has(:text('Notifications')) .o-mail-MessagingMenu-tabCounter:text(1)"
     );
-    await click(".o-mail-MessagingMenu-tab:has(:text('Notifications'))");
     await contains(".o-mail-NotificationItem-name:text('Turn on notifications')");
     getService("mail.store").self_user.notification_type = "inbox";
     await contains(".o-mail-MessagingMenu-tab:has(:text('Notifications'))", { count: 0 });
@@ -423,6 +414,6 @@ test("replace notification tab by mailboxes tab according to user preference", a
         ".o-mail-MessagingMenu-tab:has(:text('Inbox')) .o-mail-MessagingMenu-tabCounter:text(1)"
     );
     await contains(".o-mail-MessagingMenu-tab:has(:text('History'))");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Inbox'))");
+    await openMessagingMenu("inbox");
     await contains(".o-mail-NotificationItem-name:text('Turn on notifications')");
 });

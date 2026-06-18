@@ -60,6 +60,7 @@ export class MailCoreWeb {
         });
         this.busService.subscribe("mail.message/mark_as_read", (payload, { id: notifId }) => {
             const { message_ids: messageIds } = payload;
+            const unloadedMessageIds = [];
             for (const messageId of messageIds) {
                 // We need to ignore all not yet known messages because we don't want them
                 // to be shown partially as they would be linked directly to cache.
@@ -68,12 +69,7 @@ export class MailCoreWeb {
                 // (just imagine you mark 1000 messages as read ... )
                 const message = this.store["mail.message"].get(messageId);
                 if (!message) {
-                    if (this.store.messagingMenu.inboxTab) {
-                        this.store.messagingMenu.inboxTab.init_unread_ids =
-                            this.store.messagingMenu.inboxTab.init_unread_ids.filter(
-                                (id) => id !== messageId
-                            );
-                    }
+                    unloadedMessageIds.push(messageId);
                     continue;
                 }
                 // update thread counter before needaction changes
@@ -88,6 +84,16 @@ export class MailCoreWeb {
                 }
                 message.needaction = false;
                 message.needaction_done = true;
+            }
+            if (unloadedMessageIds.length) {
+                const unloadedSet = new Set(unloadedMessageIds);
+                this.store.messagingMenu.inboxTab.init_unread_ids =
+                    this.store.messagingMenu.inboxTab.init_unread_ids.filter(
+                        (id) => !unloadedSet.has(id)
+                    );
+                const historyTab = this.store.messagingMenu.historyTab;
+                historyTab.init_unread_ids = [...historyTab.init_unread_ids, ...unloadedMessageIds];
+                historyTab.loadingStatusByFilterId = {};
             }
         });
     }

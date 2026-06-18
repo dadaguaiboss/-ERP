@@ -75,6 +75,7 @@ export class DiscussClientAction extends Component {
         const rawActiveId = this.getActiveId(action);
         const parsedActiveId = this.parseActiveId(rawActiveId);
         if (!parsedActiveId) {
+            await this.store.isReadyPromise;
             this.store.discuss.thread = undefined;
             this.store.discuss.hasRestoredThread = true;
             const odoobotChat = this.store.odoobot?.searchChat();

@@ -4,6 +4,7 @@ import {
     onRpcBefore,
     openDiscuss,
     openFormView,
+    openMessagingMenu,
     patchUiSize,
     setupChatHub,
     start,
@@ -76,14 +77,12 @@ test("closing a chat window with no message from admin side unpins it", async ()
         livechat_end_dt: serializeDate(today()),
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openMessagingMenu("livechat");
     await click(".o-mail-NotificationItem:has(:text('Partner 2'))");
     await click(".o-mail-ChatWindow-header [title*='Close Chat Window']", {
         parent: [".o-mail-ChatWindow", { text: "Partner 2" }],
     });
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openDiscuss("tab:livechat");
     await contains(".o-mail-NotificationItem:has(:text('Partner 1'))");
     await contains(".o-mail-NotificationItem:has(:text('Partner 2'))", { count: 0 });
 });
@@ -106,8 +105,7 @@ test("Focus should not be stolen when a new livechat open", async () => {
         },
     ]);
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text(Channels))");
+    await openMessagingMenu("channel");
     await click(".o-mail-NotificationItem", { text: "general" });
     await contains(".o-mail-ChatWindow", { text: "general" });
     await contains(".o-mail-Composer-input[placeholder='Message #general…']:focus");

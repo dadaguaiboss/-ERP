@@ -4,6 +4,7 @@ import {
     defineMailModels,
     insertText,
     openFormView,
+    openMessagingMenu,
     start,
     startServer,
 } from "@mail/../tests/mail_test_helpers";
@@ -31,7 +32,7 @@ test("following internal link from chatter does not open chat window", async () 
     // Assert 0 chat windows not sufficient because not enough time for potential chat window opening.
     // Let's open another chat window to give some time and assert only manually open chat window opens.
     await contains(".o-mail-ChatWindow", { count: 0 });
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await click("button:text('New Message')");
     await insertText(".o_command_palette_search input[placeholder='Search conversations']", "abc");
     await click("a:has(:text('Create Channel'))");

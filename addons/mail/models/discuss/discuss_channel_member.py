@@ -201,7 +201,7 @@ class DiscussChannelMember(models.Model):
             EXISTS (
                 SELECT 1
                   FROM mail_message
-                 WHERE mail_message.model = "discuss.channel"
+                 WHERE mail_message.model = 'discuss.channel'
                    AND mail_message.res_id = %(channel_id)s
                    AND mail_message.message_type NOT IN ('notification', 'user_notification')
                    AND mail_message.id >= %(separator)s

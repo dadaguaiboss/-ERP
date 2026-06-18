@@ -1,4 +1,3 @@
-import { threadCompareRegistry } from "@mail/core/common/thread_compare";
 import { fields, Record } from "@mail/model/export";
 import { compareDatetime } from "@mail/utils/common/misc";
 
@@ -7,23 +6,8 @@ import { _t } from "@web/core/l10n/translation";
 
 export class MessagingMenuTab extends Record {
     static id = "id";
+    static LOAD_MORE_LIMIT = 20;
 
-    threads = fields.Many("mail.thread", {
-        inverse: "messagingMenuTabs",
-        sort(t1, t2) {
-            for (const fn of threadCompareRegistry.getAll()) {
-                const result = fn(t1, t2);
-                if (result !== undefined) {
-                    return result;
-                }
-            }
-            if (t1.localId === t2.localId) {
-                return 0;
-            }
-            return t2.localId > t1.localId ? 1 : -1;
-        },
-    });
-    threadsWithCounter = fields.Many("mail.thread", { inverse: "messagingMenuTabsWithCounter" });
     messagingMenuAsVisibleTab = fields.One("MessagingMenu", {
         inverse: "visibleTabs",
         compute() {
@@ -34,6 +18,7 @@ export class MessagingMenuTab extends Record {
         },
         eager: true,
     });
+    // TODO TSM - asTabs
     messagingMenuAsTab = fields.One("MessagingMenu", {
         inverse: "tabs",
         compute() {
@@ -41,10 +26,14 @@ export class MessagingMenuTab extends Record {
         },
         eager: true,
     });
-    /** @type {"channel"|"message"} */
-    displayMode = "channel";
     /**
-     * ORM domain filtering which channels/messages belong to this tab. Used both for
+     * What's displayed in the tab (e.g. Inbox/History/Bookmarks display messages while
+     * other tabs display channels).
+     * @type {"message"}
+     */
+    displayMode;
+    /**
+     * ORM domain filtering which messages belong to this tab. Used both for
      * lazy-loading tab content and for computing the counter badge. Domain can be omitted
      * when the tab only exists client side (e.g. notification tab).
      *
@@ -54,23 +43,15 @@ export class MessagingMenuTab extends Record {
     /**
      *  Filters shown as buttons next to the search bar.
      *
-     * @type {{id: string, btnText: string, domain: [], matchesThread?: (t: any) => boolean, matchesMessage?: (m: any) => boolean}}
+     * @type {{id: string, btnText: string, domain: [], matchesChannel?: (t: any) => boolean, matchesMessage?: (m: any) => boolean}}
      */
     filters = [];
     /**
      * Actions available next to the search bar.
      *
-     * @type {{id: string, btnText: string, icon?: string, onClick: () => void}}
+     * @type {{id: string, btnText: string, icon?: string, isDisabled?: () => boolean, onClick: () => void}}
      */
     actions = [];
-    /**
-     * Loading status for each filter (`null` means no filter). Used for lazy-loading as a
-     * filter returning less results that expected doesn't mean another one, or no filter
-     * is fully loaded.
-     *
-     * @type {{[name: string]: "idle"|"loading"|"loaded"}}
-     */
-    filterStatusByKey = {};
     /**
      * @type {{ title?: string, subtitle?: string, component?: typeof import("@odoo/owl").Component }}
      */
@@ -84,8 +65,15 @@ export class MessagingMenuTab extends Record {
     /** @type {string} */
     icon;
     /**
-     * Visual style of the counter badge. Does not affect what is counted: message tabs
-     * always count all items in their domain, channel tabs always count unreads.
+     * Loading status for each filter (`null` means no filter). Used for lazy-loading as a
+     * filter returning less results that expected doesn't mean another one, or no filter
+     * is fully loaded.
+     *
+     * @type {{[name: string]: "idle"|"loading"|"loaded"}}
+     */
+    loadingStatusByFilterId = {};
+    /**
+     * Visual style of the counter badge. Does not affect what is counted.
      * - "unread": Red badge, also contributes to the global counter.
      * - "count": Gray badge, informational only.
      * @type {"unread"|"count"}
@@ -103,18 +91,11 @@ export class MessagingMenuTab extends Record {
             );
         },
     });
-    /** Channel or message IDs that were unread at init time, used to compute `counter`. */
+    /** Message IDs that were unread at init time, used to compute `counter`. */
     init_unread_ids = [];
     /** @type {string} */
     id;
     label;
-    /**
-     * Determine if a thread should be included in this tab. Centralizes membership
-     * logic to avoid scattering it across tab definitions and thread model patches.
-     *
-     * @type {(thread: import("models").Thread) => boolean}
-     */
-    matchesThread = () => false;
     /**
      * Determine if a message should be included in this tab. Centralizes membership
      * logic to avoid scattering it across tab definitions and message model patches.
@@ -131,44 +112,37 @@ export class MessagingMenuTab extends Record {
     sequence = 0;
     counter = fields.Attr(0, {
         compute() {
-            if (this.displayMode === "message") {
-                const unloadedUnreadCount = this.init_unread_ids.filter(
-                    (id) => !this.store["mail.message"].get(id)
-                ).length;
-                return this.messages.length + unloadedUnreadCount + this.extraCounter;
-            }
-            const unloadedUnreadCount = this.init_unread_ids.filter((id) => {
-                const channel = this.store["discuss.channel"].get(id);
-                return !channel || channel.fetchChannelInfoState !== "fetched";
-            }).length;
-            return this.threadsWithCounter.length + unloadedUnreadCount + this.extraCounter;
+            return this._computeCounter();
         },
     });
 
+    _computeCounter() {
+        const unloadedUnreadCount = this.init_unread_ids.filter(
+            (id) => !this.store["mail.message"].get(id)
+        ).length;
+        return this.messages.length + unloadedUnreadCount + this.extraCounter;
+    }
+
+    /** Returns the response key and local collection used by `loadMore`, per display mode. */
+    get loadMoreTarget() {
+        return { resultKey: "messages", collection: this.messages };
+    }
+
     get isShown() {
-        if (this.hidden) {
-            return false;
-        }
-        if (this.hideWhenEmpty) {
-            return this.counter > 0;
-        }
-        return true;
+        return !this.hidden && (!this.hideWhenEmpty || this.counter > 0);
     }
 
     async loadMore({ filterKey = null, searchTerm } = {}) {
         if (!this.domain) {
             return;
         }
-        const status = this.filterStatusByKey[filterKey] ?? "idle";
+        const status = this.loadingStatusByFilterId[filterKey] ?? "idle";
         if (status !== "idle") {
             return;
         }
-        this.filterStatusByKey[filterKey] = "loading";
-        const [resultKey, collection] =
-            this.displayMode === "message"
-                ? ["messages", this.messages]
-                : ["channel_ids", this.threads];
+        this.loadingStatusByFilterId[filterKey] = "loading";
         try {
+            const { resultKey, collection } = this.loadMoreTarget;
             const knownIds = collection.map((r) => r.id);
             const filter = this.filters.find((f) => f.id === filterKey);
             const result = await this.store.fetchStoreData(
@@ -179,17 +153,17 @@ export class MessagingMenuTab extends Record {
                         filter?.domain ?? this.domain,
                         [["id", "not in", knownIds]],
                     ]).toList({}),
-                    limit: 20,
+                    limit: MessagingMenuTab.LOAD_MORE_LIMIT,
                     search_term: searchTerm,
                 },
                 { requestData: true }
             );
-            if (!searchTerm && result[resultKey].length < 20) {
-                this.filterStatusByKey[filterKey] = "loaded";
+            if (!searchTerm && result[resultKey].length < MessagingMenuTab.LOAD_MORE_LIMIT) {
+                this.loadingStatusByFilterId[filterKey] = "loaded";
             }
         } finally {
-            if (this.filterStatusByKey[filterKey] !== "loaded") {
-                this.filterStatusByKey[filterKey] = "idle";
+            if (this.loadingStatusByFilterId[filterKey] !== "loaded") {
+                this.loadingStatusByFilterId[filterKey] = "idle";
             }
         }
     }

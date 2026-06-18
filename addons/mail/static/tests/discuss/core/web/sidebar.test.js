@@ -28,8 +28,7 @@ test("unknown channel can be displayed and interacted with", async () => {
     env.services.bus_service.subscribe("discuss.channel/new_message", () =>
         expect.step("discuss.channel/new_message")
     );
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:text('Channels')");
+    await openDiscuss("tab:channel");
     await contains(".o-mail-MessagingMenuItem", { count: 0 });
     await openDiscuss(channelId);
     await waitForChannels([`discuss.channel_${channelId}`]);

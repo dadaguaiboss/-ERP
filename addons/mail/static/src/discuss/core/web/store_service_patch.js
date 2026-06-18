@@ -6,10 +6,6 @@ import { patch } from "@web/core/utils/patch";
 
 /** @type {import("models").Store} */
 const StorePatch = {
-    initialize() {
-        this.messagingMenu.initializeCountersFetcher.fetch();
-        return super.initialize(...arguments);
-    },
     /** @returns {import("models").DiscussChannel[]} */
     getSelfImportantChannels() {
         return this.getSelfRecentChannels().filter((channel) => channel.importantCounter > 0);

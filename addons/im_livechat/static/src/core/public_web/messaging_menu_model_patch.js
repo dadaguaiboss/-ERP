@@ -31,7 +31,7 @@ patch(MessagingMenu.prototype, {
                                       ["channel_type", "=", "livechat"],
                                       ["livechat_status", "=", "need_help"],
                                   ],
-                                  matchesThread: (t) => t.channel?.livechat_status === "need_help",
+                                  matchesChannel: (c) => c.livechat_status === "need_help",
                               },
                           ]
                         : [],
@@ -39,9 +39,10 @@ patch(MessagingMenu.prototype, {
                         ["channel_type", "=", "livechat"],
                         ["self_member_id.is_pinned", "=", true],
                     ],
-                    matchesThread: (t) =>
-                        t.channel?.channel_type === "livechat" &&
-                        (t.channel.self_member_id?.is_pinned || t.channel.isLocallyPinned),
+                    displayMode: "channel",
+                    matchesChannel: (c) =>
+                        c.channel_type === "livechat" &&
+                        (c.self_member_id?.is_pinned || c.isLocallyPinned),
                 };
             },
             eager: true,

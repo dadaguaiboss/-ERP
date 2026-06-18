@@ -150,14 +150,23 @@ export class MailMessage extends models.ServerModel {
                 );
             }
             if (for_current_user) {
-                data["needaction"] = Boolean(
+                data["needaction"] =
+                    message.needaction ||
+                    Boolean(
+                        this.env.user &&
+                            MailNotification.search([
+                                ["mail_message_id", "=", message.id],
+                                ["is_read", "=", false],
+                                ["res_partner_id", "=", this.env.user.partner_id],
+                            ]).length
+                    );
+                data["needaction_done"] =
                     this.env.user &&
-                        MailNotification.search([
-                            ["mail_message_id", "=", message.id],
-                            ["is_read", "=", false],
-                            ["res_partner_id", "=", this.env.user.partner_id],
-                        ]).length
-                );
+                    MailNotification.search([
+                        ["mail_message_id", "=", message.id],
+                        ["is_read", "=", true],
+                        ["res_partner_id", "=", this.env.user.partner_id],
+                    ]).length;
                 data["is_bookmarked"] = message.bookmarked_partner_ids?.includes(
                     this.env.user?.partner_id
                 );

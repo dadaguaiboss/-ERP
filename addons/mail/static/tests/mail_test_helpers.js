@@ -215,14 +215,23 @@ export function onlineTest(...args) {
     }
 }
 
-export async function openDiscuss(activeId, { target } = {}) {
+export async function openDiscuss(activeIdOrTabId, { target } = {}) {
+    let tabId;
+    if (typeof activeIdOrTabId === "string" && activeIdOrTabId?.startsWith("tab:")) {
+        tabId = activeIdOrTabId.split(":")[1];
+        activeIdOrTabId = undefined;
+    }
     const actionService = target?.services.action ?? getService("action");
     await actionService.doAction({
-        context: { active_id: activeId },
+        context: { active_id: activeIdOrTabId },
         id: DISCUSS_ACTION_ID,
         tag: "mail.action_discuss",
         type: "ir.actions.client",
     });
+    if (tabId) {
+        await click(`.o-mail-Discuss .o-mail-MessagingMenu-tab[data-id=${tabId}]`);
+        await contains(`.o-mail-Discuss .o-mail-MessagingMenu-tab[data-id=${tabId}].active`);
+    }
 }
 
 export async function openFormView(resModel, resId, params) {
@@ -761,6 +770,18 @@ export async function isInViewportOf(childSelector, parentSelector) {
     };
     check();
     return inViewportPromise;
+}
+
+export async function openMessagingMenu(tabId) {
+    if (!queryFirst(".o-mail-MessagingMenuDropdown")) {
+        await click(".o_menu_systray i[aria-label='Messages']");
+    }
+    if (tabId) {
+        await click(`.o-mail-MessagingMenuDropdown .o-mail-MessagingMenu-tab[data-id='${tabId}']`);
+        await click(
+            `.o-mail-MessagingMenuDropdown .o-mail-MessagingMenu-tab[data-id='${tabId}'].active`
+        );
+    }
 }
 
 export async function hover(selector) {

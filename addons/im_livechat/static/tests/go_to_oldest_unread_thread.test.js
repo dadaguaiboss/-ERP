@@ -4,6 +4,7 @@ import {
     focus,
     insertText,
     openDiscuss,
+    openMessagingMenu,
     patchUiSize,
     setupChatHub,
     start,
@@ -156,8 +157,7 @@ test("Tab livechat picks ended livechats last", async () => {
     patchUiSize({ width: 1920 });
     setupChatHub({ folded: [channelIds[0], channelIds[1], channelIds[2], channelIds[3]] });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openMessagingMenu("livechat");
     await click(".o-mail-NotificationItem", { text: "Visitor 4" });
     await contains(".o-mail-ChatWindow:contains('Visitor 4') .o-mail-Message:contains('Hello')");
     await contains(".o-mail-ChatWindow:contains('Visitor 4') .o-mail-Composer.o-focused");

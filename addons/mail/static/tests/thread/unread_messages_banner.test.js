@@ -133,9 +133,9 @@ test("remove banner when opening thread at the bottom", async () => {
     await click("[title='Expand']", { parent: [".o-mail-Message:has(:text('Hello World'))"] });
     await click(".o-dropdown-item:contains('Mark as Unread')");
     await contains(".o-mail-Thread-banner:has(:text('1 new message'))");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Inbox'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='inbox']");
     await contains(".o-mail-DiscussContent-threadName[title='Inbox']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='channel']");
     await click(".o-mail-NotificationItem:has(:text('general'))");
     await contains(".o-mail-DiscussContent-threadName[title='general']");
     await contains(".o-mail-Thread-banner:has(:text('1 new message'))", { count: 0 });
@@ -182,7 +182,6 @@ test("sidebar and banner counters display same value", async () => {
     }
     await start();
     await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Chats'))");
     await contains(".o-discuss-badge:text('30')", {
         parent: [".o-mail-MessagingMenuItem:has(:text('Bob'))"],
     });

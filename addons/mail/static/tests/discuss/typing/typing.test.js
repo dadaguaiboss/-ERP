@@ -7,6 +7,7 @@ import {
     insertText,
     onRpcBefore,
     openDiscuss,
+    openMessagingMenu,
     start,
     startServer,
 } from "@mail/../tests/mail_test_helpers";
@@ -798,7 +799,7 @@ test("[text composer] chat: correspondent is typing in chat window", async () =>
         channel_type: "chat",
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await click(".o-mail-NotificationItem");
     await contains("[title='Demo is typing...']", { count: 0 });
     // simulate receive typing notification from demo "is typing"
@@ -834,7 +835,7 @@ test("chat: correspondent is typing in chat window", async () => {
     await start();
     const composerService = getService("mail.composer");
     composerService.setHtmlComposer();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await click(".o-mail-NotificationItem");
     await contains("[title='Demo is typing...']", { count: 0 });
     withUser(userId, () =>
@@ -996,6 +997,7 @@ test("[text composer] switching to another channel triggers notify_typing to sto
     await openDiscuss(chatId);
     await insertText(".o-mail-Composer-input", "a");
     await expect.waitForSteps(["notify_typing:true"]);
+    await click(".o-mail-MessagingMenu-tab[data-id='channel']");
     await click(".o-mail-NotificationItem:has(:text('general'))");
     await advanceTime(SHORT_TYPING / 2);
     await expect.waitForSteps(["notify_typing:false"]);
@@ -1028,6 +1030,7 @@ test("switching to another channel triggers notify_typing to stop", async () => 
     };
     await htmlInsertText(editor, "a");
     await expect.waitForSteps(["notify_typing:true"]);
+    await click(".o-mail-MessagingMenu-tab[data-id='channel']");
     await click(".o-mail-NotificationItem:has(:text('general'))");
     await advanceTime(SHORT_TYPING / 2);
     await expect.waitForSteps(["notify_typing:false"]);

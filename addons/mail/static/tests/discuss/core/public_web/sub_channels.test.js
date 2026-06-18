@@ -213,7 +213,7 @@ test("sub thread is available for channel and group, not for chat", async () => 
     );
     await click(".o-mail-ActionPanel button:text('Create')");
     await click(".o-mail-NotificationItem:has(:text('Sub thread for channel'))");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Chats'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='chat']");
     await click(".o-mail-NotificationItem:has(:text('Group'))");
     await contains(".o-mail-DiscussContent-threadName", { value: "Group" });
     await click("button[title='Threads']");
@@ -222,9 +222,9 @@ test("sub thread is available for channel and group, not for chat", async () => 
         "Sub thread for group"
     );
     await click(".o-mail-ActionPanel button:text('Create')");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='channel']");
     await click(".o-mail-NotificationItem:has(:text('Sub thread for group'))");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Chats'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='chat']");
     await click(".o-mail-NotificationItem:has(:text('Demo'))");
     await contains("button[title='Threads']", { count: 0 });
 });
@@ -313,7 +313,7 @@ test("Can delete channel thread as author of thread", async () => {
     await start();
     await openDiscuss(subChannelID);
     await contains(".o-mail-DiscussContent-threadName[title='test thread']");
-    await click(".o-mail-MessagingMenuItem:has(:text('test thread')) [title='Thread Actions']");
+    await click(".o-mail-NotificationItem:has(:text('test thread')) [title='Thread Actions']");
     await click(".o-dropdown-item:contains('Delete Thread')");
     await click(".modal button:contains('Delete Thread')");
     await contains(".o-mail-DiscussContent-threadName[title='General']");

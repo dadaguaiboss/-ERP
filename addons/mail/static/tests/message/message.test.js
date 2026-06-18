@@ -16,6 +16,7 @@ import {
     onRpcBefore,
     openDiscuss,
     openFormView,
+    openMessagingMenu,
     patchUiSize,
     SIZES,
     start,
@@ -1317,7 +1318,7 @@ test("Name of message author is only displayed in chat window for partners other
         },
     ]);
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await click(".o-mail-NotificationItem");
     await contains(".o-mail-Message-author:text('Not the current user')");
 });
@@ -1340,7 +1341,7 @@ test("Name of message author is not displayed in chat window for channel of type
         },
     ]);
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await click(".o-mail-NotificationItem");
     await contains(".o-mail-Message-author", { count: 0 });
 });

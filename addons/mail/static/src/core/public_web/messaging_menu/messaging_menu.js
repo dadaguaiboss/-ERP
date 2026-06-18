@@ -19,17 +19,7 @@ export class MessagingMenu extends Component {
         const id = this.selectedFilterId();
         return id ? this.props.activeTab().filters.find((f) => f.id === id) : null;
     });
-    threads = computed(() => {
-        const threads = this.searchTerm()
-            ? this.threadSearch.results
-            : this.props.activeTab().threads;
-        return this.activeFilter()?.matchesThread
-            ? threads.filter(this.activeFilter().matchesThread)
-            : threads;
-    });
-    isEmpty = computed(
-        () => !this.threads().length && !this.messages().length && !this.hasPreviews
-    );
+    isEmpty = computed(() => !this.messages().length && !this.hasPreviews);
     isIosPwa = isIOS() && isDisplayStandalone();
     isMobileOS = isMobileOS;
     messages = computed(() => {
@@ -51,18 +41,6 @@ export class MessagingMenu extends Component {
             "close?": types.function(),
             activeTab: types.signal(types.instanceOf(this.store["MessagingMenuTab"].Class)),
             onTabChange: types.function([types.instanceOf(this.store["MessagingMenuTab"].Class)]),
-        });
-        this.threadSearch = useSearch({
-            fetch: (term) =>
-                this.props.activeTab().loadMore({
-                    filterKey: this.selectedFilterId(),
-                    searchTerm: term,
-                }),
-            filter: (term) =>
-                this.props
-                    .activeTab()
-                    .threads.filter((t) => normalize(t.displayName).includes(normalize(term))),
-            deps: () => [this.props.activeTab().threads],
         });
         this.messageSearch = useSearch({
             fetch: (term) =>
@@ -90,18 +68,14 @@ export class MessagingMenu extends Component {
             }
         });
         useEffect(() => {
-            const tab = this.props.activeTab();
-            if (tab.displayMode === "channel") {
-                this.threadSearch.searchTerm = this.searchTerm();
-            } else {
-                this.messageSearch.searchTerm = this.searchTerm();
-            }
+            void this.props.activeTab();
+            this.messageSearch.searchTerm = this.searchTerm();
         });
         useEffect(() => {
             const tab = this.props.activeTab();
             const filterId = this.selectedFilterId();
             untrack(() => {
-                if (!(filterId in tab.filterStatusByKey)) {
+                if (!(filterId in tab.loadingStatusByFilterId)) {
                     tab.loadMore({ filterKey: filterId });
                 }
             });

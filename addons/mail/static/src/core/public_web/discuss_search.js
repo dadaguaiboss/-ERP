@@ -15,7 +15,7 @@ export class DiscussSearch extends Component {
             setSearchTerm: types.function([types.string()]),
         });
         useEffect(() => {
-            if (this.props.autofocus() > 0) {
+            if (this.props.autofocus()) {
                 this.searchInput()?.focus();
             }
         });

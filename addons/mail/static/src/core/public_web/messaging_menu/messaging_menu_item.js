@@ -1,8 +1,6 @@
 import { ActionList } from "@mail/core/common/action_list";
-import { CountryFlag } from "@mail/core/common/country_flag";
 import { useMessageActions } from "@mail/core/common/message_actions";
 import { Priority } from "@mail/core/common/priority";
-import { useThreadActions } from "@mail/core/common/thread_actions";
 import { NotificationItem } from "@mail/core/public_web/notification_item";
 import { useLongPress } from "@mail/utils/common/hooks";
 
@@ -19,7 +17,6 @@ import { useService } from "@web/core/utils/hooks";
 export class MessagingMenuItem extends Component {
     static components = {
         ActionList,
-        CountryFlag,
         Dropdown,
         NotificationItem,
         Priority,
@@ -49,20 +46,15 @@ export class MessagingMenuItem extends Component {
         });
         this.hasTouch = hasTouch;
         this.ui = useService("ui");
-        this.isDiscussSidebarChannelActions = true;
-        this.channelDropdownState = useDropdownState();
         this.messageDropdownState = useDropdownState();
         this.messageActions = useMessageActions({
             message: () => this.props.message,
             thread: () => this.thread,
         });
-        this.threadActions = useThreadActions({ thread: () => this.thread });
         if (isMobileOS()) {
             useLongPress(this.root, {
                 action: () => {
-                    if (this.channel) {
-                        this.channelDropdownState.open();
-                    } else if (this.props.message) {
+                    if (this.props.message) {
                         this.messageDropdownState.open();
                     }
                 },
@@ -72,10 +64,6 @@ export class MessagingMenuItem extends Component {
 
     get thread() {
         return this.props.thread ?? this.props.message?.thread;
-    }
-
-    get channel() {
-        return this.props.thread?.channel;
     }
 
     get filteredMessageActionPartition() {
@@ -90,14 +78,15 @@ export class MessagingMenuItem extends Component {
         };
     }
 
+    get showActions() {
+        return Boolean(this.props.message);
+    }
+
     get swipeLeft() {
         return null;
     }
 
     get actionsTitle() {
-        if (this.channel?.channel_type === "chat") {
-            return _t("Chat Actions");
-        }
         return _t("Thread Actions");
     }
 
@@ -116,6 +105,8 @@ export class MessagingMenuItem extends Component {
                 datetime: this.props.message?.datetime,
                 iconSrc: this.props.message.authorAvatarUrl,
                 important: isNotificationTab,
+                isActive:
+                    this.env.inDiscussApp && Boolean(this.thread?.eq(this.store.discuss.thread)),
                 muted: activeTab.eq(menu.bookmarkTab) ? 1 : 0,
                 nameMaxLine: 1,
                 textMaxLine: this.ui.isSmall ? 1 : 3,
@@ -130,41 +121,7 @@ export class MessagingMenuItem extends Component {
                 onClick: this.props.onClickItem,
             };
         }
-        if (!this.channel) {
-            return null;
-        }
-        const displayedMessage =
-            this.channel.isChatChannel ||
-            (this.channel.channel_type === "channel" &&
-                this.channel.needactionMessages.length === 0)
-                ? this.channel.newestPersistentOfAllMessage
-                : this.channel.needactionMessages.at(-1);
-        const swipeRight = this.channel.isUnread
-            ? {
-                  action: () => this.thread.markAsRead(),
-                  icon: "fa-check-circle",
-                  bgColor: "bg-success",
-              }
-            : null;
-        return {
-            thread: this.thread,
-            message: displayedMessage,
-            counter: this.channel.importantCounter ?? this.channel.needactionCounter,
-            datetime: displayedMessage?.datetime ?? this.channel.create_date,
-            iconSrc: this.props.thread.avatarUrl,
-            important: !!(this.channel.importantCounter ?? this.channel.needactionCounter),
-            muted: this.channel.self_member_id?.mute_until_dt ? 2 : !this.channel.isUnread ? 1 : 0,
-            nameMaxLine: 1,
-            textMaxLine: this.ui.isSmall ? 1 : 2,
-            textTruncate: this.ui.isSmall,
-            onSwipeRight: this.hasTouch() ? swipeRight : undefined,
-            onSwipeLeft: this.swipeLeft ?? undefined,
-            onClick: this.props.onClickItem,
-        };
-    }
-
-    get prependNameWithStar() {
-        return this.thread?.channel?.self_member_id?.is_favorite;
+        return null;
     }
 
     get itemPreviewText() {

@@ -2,7 +2,13 @@ import { waitForChannels } from "@bus/../tests/bus_test_helpers";
 
 import { defineLivechatModels } from "@im_livechat/../tests/livechat_test_helpers";
 
-import { click, contains, start, startServer } from "@mail/../tests/mail_test_helpers";
+import {
+    click,
+    contains,
+    openMessagingMenu,
+    start,
+    startServer,
+} from "@mail/../tests/mail_test_helpers";
 
 import { describe, expect, test } from "@odoo/hoot";
 
@@ -24,8 +30,7 @@ test("Live Chats tab: empty state", async () => {
         },
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('Live Chats')");
+    await openMessagingMenu("livechat");
     await contains(".o-mail-MessagingMenuEmpty .fw-bold:text('No Livechat Session!')");
     await contains(
         ".o-mail-MessagingMenuEmpty :text('Engage with visitors to convert leads or offer services.')"
@@ -45,8 +50,7 @@ test("Live Chats tab: basic display", async () => {
         channel_type: "livechat",
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('Live Chats')");
+    await openMessagingMenu("livechat");
     await contains(".o-mail-NotificationItem", { text: "Visitor 11" });
 });
 
@@ -86,8 +90,7 @@ test("Live Chats tab: Help needed filter", async () => {
         },
     ]);
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('Live Chats')");
+    await openMessagingMenu("livechat");
     await contains(".o-mail-NotificationItem", { count: 2 });
     await click("button:text('Help needed')");
     await waitForChannels(["im_livechat.looking_for_help"]);

@@ -24,8 +24,7 @@ test("Unknown visitor", async () => {
         channel_type: "livechat",
     });
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:text('Live Chats')");
+    await openDiscuss("tab:livechat");
     await contains(".o-mail-MessagingMenuItem:has(:text('Visitor 11'))");
 });
 
@@ -51,8 +50,7 @@ test("Do not show channel when visitor is typing", async () => {
         livechat_channel_id: livechatChannelId,
     });
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openDiscuss("tab:livechat");
     await contains(".o-mail-MessagingMenuEmpty:has(:text('No Livechat Session!'))");
     // simulate livechat visitor typing
     const channel = pyEnv["discuss.channel"].search_read([["id", "=", channelId]])[0];
@@ -78,8 +76,7 @@ test("Smiley face avatar for livechat item linked to a guest", async () => {
         channel_type: "livechat",
     });
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openDiscuss("tab:livechat");
     const guest = pyEnv["mail.guest"].search_read([["id", "=", guestId]])[0];
     await contains(
         `.o-mail-MessagingMenuItem img[data-src='${url(
@@ -131,8 +128,7 @@ test("Clicking on leave button leaves the channel", async () => {
         res_id: channelId,
     });
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openDiscuss("tab:livechat");
     await contains(".o-mail-MessagingMenuItem:has(:text('Visitor 11'))");
     await click("[title='Chat Actions']");
     await click(".o-dropdown-item:contains('Close Conversation')");
@@ -223,7 +219,6 @@ test("looking for help shows self chats first", async () => {
     });
     await start();
     await openDiscuss(nonSelfChannelId);
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
     await click("button:text('Help needed')");
     await waitFor(`
         .o-mail-MessagingMenuItem:has(:text('Visitor #2'))
@@ -316,8 +311,8 @@ test("sidebar: leave non-livechat channel removes it from sidebar", async () => 
     });
     await start();
     await openDiscuss();
-    await click(".o-mail-MessagingMenuItem:has(:text('General'))");
-    await click(".o-mail-MessagingMenuItem:has(:text('General')) .oi-ellipsis-h");
+    await click(".o-mail-NotificationItem:has(:text('General'))");
+    await click(".o-mail-NotificationItem:has(:text('General')) .oi-ellipsis-h");
     await click(".o-dropdown-item:contains('Leave Channel')");
     await contains(
         ".modal-body:text('You are about to leave this group conversation and will no longer have access to it unless you are invited again. Are you sure you want to continue?')"
@@ -341,8 +336,7 @@ test("show visitor language and country flag in sidebar", async () => {
         livechat_lang_id: languageId,
     });
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openDiscuss("tab:livechat");
     await contains(
         ".o-mail-MessagingMenuItem:has(:text('Batman GU')) .o-mail-CountryFlag[title='Gotham']"
     );

@@ -13,6 +13,7 @@ patch(MessagingMenu.prototype, {
             compute() {
                 return {
                     id: "chat",
+                    displayMode: "channel",
                     domain: [
                         ["channel_type", "in", ["chat", "group"]],
                         ["default_display_mode", "!=", "video_full_screen"],
@@ -34,25 +35,28 @@ patch(MessagingMenu.prototype, {
                                 ["default_display_mode", "!=", "video_full_screen"],
                                 ["self_member_id.is_unread", "=", true],
                             ],
-                            matchesThread: (t) =>
-                                t.channel?.self_member_id?.is_pinned &&
-                                ["chat", "group"].includes(t.channel.channel_type) &&
-                                t.channel.default_display_mode !== "video_full_screen" &&
-                                Boolean(t.channel.importantCounter ?? t.channel.needactionCounter),
+                            matchesChannel: (c) =>
+                                c.self_member_id?.is_pinned &&
+                                ["chat", "group"].includes(c.channel_type) &&
+                                c.default_display_mode !== "video_full_screen" &&
+                                Boolean(c.importantCounter ?? c.needactionCounter),
                         },
                     ],
-                    actions: [
-                        {
-                            id: "new_chat",
-                            icon: "fa fa-plus",
-                            btnText: _t("Chat"),
-                            onClick: () => openChannelInvitationDialog(this.store.env),
-                        },
-                    ],
-                    matchesThread: (t) =>
-                        t.channel?.self_member_id?.is_pinned &&
-                        ["chat", "group"].includes(t.channel?.channel_type) &&
-                        t.channel?.default_display_mode !== "video_full_screen",
+                    actions:
+                        this.store.self_user?.share === false
+                            ? [
+                                  {
+                                      id: "new_chat",
+                                      icon: "fa fa-plus",
+                                      btnText: _t("Chat"),
+                                      onClick: () => openChannelInvitationDialog(this.store.env),
+                                  },
+                              ]
+                            : [],
+                    matchesChannel: (c) =>
+                        c.self_member_id?.is_pinned &&
+                        ["chat", "group"].includes(c.channel_type) &&
+                        c.default_display_mode !== "video_full_screen",
                 };
             },
             eager: true,
@@ -61,6 +65,7 @@ patch(MessagingMenu.prototype, {
             compute() {
                 return {
                     id: "channel",
+                    displayMode: "channel",
                     domain: [
                         ["channel_type", "=", "channel"],
                         "|",
@@ -75,22 +80,23 @@ patch(MessagingMenu.prototype, {
                         subtitle: _t("Find channels to follow below"),
                         component: MessagingMenuEmptyChannel,
                     },
-                    actions: [
-                        {
-                            id: "browse",
-                            btnText: _t("Browse"),
-                            onClick: () =>
-                                this.store.env.services.action.doAction(
-                                    "mail.discuss_channel_action"
-                                ),
-                        },
-                    ],
-                    matchesThread: (t) =>
-                        t.channel?.channel_type === "channel" &&
+                    actions:
+                        this.store.self_user?.share === false
+                            ? [
+                                  {
+                                      id: "browse",
+                                      btnText: _t("Browse"),
+                                      onClick: () =>
+                                          this.store.env.services.action.doAction(
+                                              "mail.discuss_channel_action"
+                                          ),
+                                  },
+                              ]
+                            : [],
+                    matchesChannel: (c) =>
+                        c.channel_type === "channel" &&
                         Boolean(
-                            t.channel.isLocallyPinned ||
-                                t.channel.self_member_id?.is_pinned ||
-                                t.channel.needactionCounter
+                            c.isLocallyPinned || c.self_member_id?.is_pinned || c.needactionCounter
                         ),
                 };
             },
@@ -100,6 +106,7 @@ patch(MessagingMenu.prototype, {
             compute() {
                 return {
                     id: "meeting",
+                    displayMode: "channel",
                     domain: [
                         ["channel_type", "=", "group"],
                         ["default_display_mode", "=", "video_full_screen"],
@@ -114,21 +121,50 @@ patch(MessagingMenu.prototype, {
                             "Collaborate with coworkers and customers in video calls. No install needed."
                         ),
                     },
-                    actions: [
-                        {
-                            id: "start_meeting",
-                            icon: "fa fa-video-camera",
-                            btnText: _t("Meeting"),
-                            onClick: () => this.store.startMeeting(),
-                        },
-                    ],
-                    matchesThread: (t) =>
-                        t.channel?.channel_type === "group" &&
-                        t.channel.self_member_id?.is_pinned &&
-                        t.channel.default_display_mode === "video_full_screen",
+                    actions:
+                        this.store.self_user?.share === false
+                            ? [
+                                  {
+                                      id: "start_meeting",
+                                      icon: "fa fa-video-camera",
+                                      btnText: _t("Meeting"),
+                                      onClick: () => this.store.startMeeting(),
+                                  },
+                              ]
+                            : [],
+                    matchesChannel: (c) =>
+                        c.channel_type === "group" &&
+                        c.self_member_id?.is_pinned &&
+                        c.default_display_mode === "video_full_screen",
                 };
             },
             eager: true,
         });
+    },
+    /** @override */
+    _computeGlobalCounter() {
+        let counter = super._computeGlobalCounter();
+        // Discuss channel model can be missing when initializing the store (dummy store).
+        if (this.inboxTab && this["discuss.channel"]) {
+            // Needactions are counted in the inbox tab, but we discard them for channels
+            // so that there is only +1 per channel.
+            counter -= Object.values(this["discuss.channel"].records).reduce(
+                (acc, channel) => acc + channel.message_needaction_counter,
+                0
+            );
+        }
+        return counter;
+    },
+    /** @override */
+    get inboxExtraDomain() {
+        return [...super.inboxExtraDomain, ["model", "!=", "'discuss.channel'"]];
+    },
+    /** @override */
+    get historyExtraDomain() {
+        return [...super.historyExtraDomain, ["model", "!=", "'discuss.channel'"]];
+    },
+    /** @override */
+    inboxMatchesExtra(message) {
+        return super.inboxMatchesExtra(message) && message.thread?.model !== "discuss.channel";
     },
 });

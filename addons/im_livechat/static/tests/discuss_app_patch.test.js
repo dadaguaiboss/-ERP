@@ -42,8 +42,7 @@ test("add livechat in the sidebar on visitor sending first message", async () =>
         livechat_channel_id: livechatChannelId,
     });
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openDiscuss("tab:livechat");
     await contains(".o-mail-MessagingMenuEmpty:has(:text('No Livechat Session!'))");
     // simulate livechat visitor sending a message
     withGuest(guestId, () =>

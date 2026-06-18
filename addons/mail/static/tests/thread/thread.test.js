@@ -8,6 +8,7 @@ import {
     listenStoreFetch,
     openDiscuss,
     openFormView,
+    openMessagingMenu,
     scroll,
     start,
     startServer,
@@ -287,7 +288,7 @@ test("should scroll to bottom on receiving new message if the list is initially 
         });
     }
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await click(".o-mail-NotificationItem");
     await contains(".o-mail-Message", { count: 11 });
     await tick(); // wait for the scroll to first unread to complete
@@ -347,7 +348,7 @@ test("should not scroll on receiving new message if the list is initially scroll
         });
     }
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await click(".o-mail-NotificationItem");
     await contains(".o-mail-Message", { count: 21 });
     await contains(".o-mail-Thread", { scroll: 0 });
@@ -604,7 +605,7 @@ test("chat window header should not have unread counter for non-channel thread",
         res_partner_id: serverState.partnerId,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await click(".o-mail-NotificationItem");
     await contains(".o-mail-ChatWindow-counter:text('1')", { count: 0 });
 });
@@ -808,7 +809,6 @@ test("can be marked as read while loading", async () => {
     await start();
     await openDiscuss();
     await contains(".o-discuss-badge:text('1')");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Chats'))");
     await click(".o-mail-NotificationItem:has(:text('Demo'))");
     loadDeferred.resolve();
     await waitStoreFetch("/discuss/channel/messages");
@@ -955,7 +955,7 @@ test("Show start message of conversation", async () => {
     await click(".o-mail-NotificationItem:has(:text('ThreadOne'))");
     await contains(".o-mail-Thread:has(:text('ThreadOne'))");
     await contains(".o-mail-Thread:has(:text('Started by Mitchell Admin'))");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Chats'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='chat']");
     await click(".o-mail-NotificationItem:has(:text('Demo'))");
     await contains(".o-mail-Thread:has(:text('Demo'))");
     await contains(".o-mail-Thread:has(:text('This is the start of your direct chat with Demo'))");

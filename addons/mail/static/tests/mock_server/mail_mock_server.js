@@ -565,6 +565,7 @@ export async function mail_message_post(request) {
         "attachment_ids",
         "body",
         "message_type",
+        "needaction",
         "partner_ids",
         "subtype_xmlid",
     ];
@@ -1218,13 +1219,18 @@ function _process_request_for_all(store, name, params, context = {}) {
             store.resolve_data_request({ channel_ids: channelIds });
         }
         if (display_mode === "message") {
-            _resolve_messages.call(this, store, {
-                domain,
-                fetch_params: {
-                    limit,
-                    search_term: search_term || undefined,
+            _resolve_messages.call(
+                this,
+                store,
+                {
+                    domain,
+                    fetch_params: {
+                        limit,
+                        search_term: search_term || undefined,
+                    },
                 },
-            });
+                { extraKwargs: { inbox_fields: true } }
+            );
         }
     }
     if (name === "/mail/messaging_menu/get_most_popular_channels") {
@@ -1286,47 +1292,10 @@ function _process_request_for_logged_in_user(store, name, params) {
         const [partner] = ResPartner.read(this.env.user.partner_id);
         BusBus._sendone(partner, "mail.record/insert", bus_store.get_result());
     }
-    if (name === "/mail/inbox/messages") {
-        _resolve_messages.call(
-            this,
-            store,
-            {
-                ...params.fetch_params,
-                domain: [["needaction", "=", true]],
-            },
-            { extraKwargs: { inbox_fields: true } }
-        );
-    }
-    if (name === "/mail/history/messages") {
-        /** @type {import("mock_models").MailNotification} */
-        const MailNotification = this.env["mail.notification"];
-        _resolve_messages.call(
-            this,
-            store,
-            {
-                ...params.fetch_params,
-                domain: [["needaction", "=", false]],
-            },
-            {
-                filter(message) {
-                    const notifs = MailNotification.search_read([
-                        ["mail_message_id", "=", message.id],
-                        ["is_read", "=", true],
-                        ["res_partner_id", "=", this.env.user.partner_id],
-                    ]);
-                    return notifs.length > 0;
-                },
-            }
-        );
-    }
-    if (name === "/mail/bookmark/messages") {
-        _resolve_messages.call(this, store, {
-            ...params.fetch_params,
-            domain: [["bookmarked_partner_ids", "in", [this.env.user.partner_id]]],
-        });
-    }
     if (name === "/mail/messaging_menu/initialize_counters") {
-        const { channel_domain_by_tab_id = {}, message_domain_by_tab_id = {} } = params;
+        const { domain_by_tab_id_by_display_mode = {} } = params;
+        const channel_domain_by_tab_id = domain_by_tab_id_by_display_mode["channel"] ?? {};
+        const message_domain_by_tab_id = domain_by_tab_id_by_display_mode["message"] ?? {};
         let allUnreadChannelIds = [];
         if (Object.keys(channel_domain_by_tab_id).length) {
             /** @type {import("mock_models").DiscussChannel} */

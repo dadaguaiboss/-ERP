@@ -13,6 +13,7 @@ import {
     openDiscuss,
     openFormView,
     openListView,
+    openMessagingMenu,
     patchUiSize,
     setupChatHub,
     start,
@@ -57,7 +58,7 @@ test("show loading on initial opening", async () => {
     pyEnv["discuss.channel"].create({ name: "General" });
     patchUiSize({ size: SIZES.SM });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-MessagingMenu .fa.fa-circle-o-notch.fa-spin");
     await contains(".o-mail-NotificationItem-name:text('General')", { count: 0 });
     await expect.waitForSteps(["before channels_as_member"]);

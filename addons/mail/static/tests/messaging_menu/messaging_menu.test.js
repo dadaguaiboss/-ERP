@@ -6,6 +6,7 @@ import {
     listenStoreFetch,
     onRpcBefore,
     openDiscuss,
+    openMessagingMenu,
     patchBrowserNotification,
     patchUiSize,
     scroll,
@@ -49,7 +50,7 @@ test("should have messaging menu button in systray", async () => {
 
 test("messaging menu should have topbar buttons", async () => {
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-MessagingMenu");
     await contains(".o-mail-MessagingMenu-tab", { count: 3 });
     await contains(".o-mail-MessagingMenu-tab.active:text('Chats')");
@@ -90,8 +91,7 @@ test("rendering with chat push notification default permissions", async () => {
     await start();
     await contains(".o-mail-MessagingMenuDropdown-counter");
     await contains(".o-mail-MessagingMenuDropdown-counter:text('1')");
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Notifications'))");
+    await openMessagingMenu("Notifications");
     await contains(".o-mail-NotificationItem");
     await contains(
         `.o-mail-NotificationItem img[data-src='${getOrigin()}/web/image/res.partner/${
@@ -109,8 +109,7 @@ test("can quickly dismiss 'Turn on notification' suggestion", async () => {
     );
     await start();
     await contains(".o-mail-MessagingMenuDropdown-counter:text('1')");
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Notifications'))");
+    await openMessagingMenu("Notifications");
     await contains(".o-mail-NotificationItem:has(:text('Turn on notifications'))");
     expect(localStorage.getItem(IS_NOTIFICATION_PERMISSION_LS)).toBe(null);
     expect(getService("mail.store").isNotificationPermissionDismissed).toBe(false);
@@ -124,7 +123,7 @@ test("can quickly dismiss 'Turn on notification' suggestion", async () => {
 test("rendering with chat push notification permissions denied", async () => {
     mockPermission("notifications", "denied");
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-MessagingMenuDropdown-counter", { count: 0 });
     await contains(".o-mail-MessagingMenu-tab", { count: 3 });
     await contains(".o-mail-MessagingMenu-tab :text('Notifications')", { count: 0 });
@@ -133,7 +132,7 @@ test("rendering with chat push notification permissions denied", async () => {
 test("rendering with chat push notification permissions accepted", async () => {
     mockPermission("notifications", "granted");
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-MessagingMenu");
     await contains(".o-mail-MessagingMenuDropdown-counter", { count: 0 });
     await contains(".o-mail-MessagingMenu-tab", { count: 3 });
@@ -143,14 +142,13 @@ test("rendering with chat push notification permissions accepted", async () => {
 test("respond to notification prompt (denied)", async () => {
     patchBrowserNotification("denied");
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Notifications'))");
+    await openMessagingMenu("Notifications");
     await click(".o-mail-NotificationItem");
     await contains(
         ".o_notification:has(.o_notification_bar.bg-warning):text('Notifications blocked. Odoo will not send notifications on this device.')"
     );
     await contains(".o-mail-MessagingMenuDropdown-counter", { count: 0 });
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-MessagingMenu-tab", { count: 3 });
     await contains(".o-mail-MessagingMenu-tab :text('Notifications')", { count: 0 });
 });
@@ -158,8 +156,7 @@ test("respond to notification prompt (denied)", async () => {
 test("respond to notification prompt (granted)", async () => {
     patchBrowserNotification("granted");
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Notifications'))");
+    await openMessagingMenu("Notifications");
     await click(".o-mail-NotificationItem");
     await contains(
         ".o_notification:has(.o_notification_bar.bg-success):text('Notifications allowed. Odoo will send notifications on this device!')"
@@ -171,7 +168,7 @@ test("no suggestion to enable chat push notifications in mobile app", async () =
     // simulate Android Odoo App
     mockUserAgent("Chrome/0.0.0 Android (OdooMobile; Linux; Android 13; Odoo TestSuite)");
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-MessagingMenuDropdown-counter", { count: 0 });
     await contains(".o-mail-MessagingMenu-tab", { count: 3 });
     await contains(".o-mail-MessagingMenu-tab :text('Notifications')", { count: 0 });
@@ -179,7 +176,7 @@ test("no suggestion to enable chat push notifications in mobile app", async () =
 
 test("Is closed after clicking on new chat", async () => {
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await click("button:has(.fa-plus):text('Chat')");
     await contains(".o-mail-MessagingMenu", { count: 0 });
 });
@@ -212,8 +209,7 @@ test("grouped notifications by document", async () => {
         },
     ]);
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Notifications'))");
+    await openMessagingMenu("Notifications");
     await contains(".o-mail-Chatter", { count: 0 });
     await click(".o-mail-NotificationItem:has(:text('Email Failure: Contact'))", {
         contains: [".badge:text('2')"],
@@ -269,8 +265,7 @@ test("grouped notifications by document model", async () => {
         },
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Notifications'))");
+    await openMessagingMenu("Notifications");
     await click(".o-mail-NotificationItem:has(:text('Email Failure: Contact'))", {
         contains: [".badge:text('2')"],
     });
@@ -316,8 +311,7 @@ test("multiple grouped notifications by document model, sorted by the most recen
         },
     ]);
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Notifications'))");
+    await openMessagingMenu("Notifications");
     await contains(".o-mail-NotificationItem", { count: 2 });
     await contains(".o-mail-NotificationItem-name:eq(0):text('Email Failure: Company')");
     await contains(".o-mail-NotificationItem-name:eq(1):text('Email Failure: Contact')");
@@ -337,7 +331,7 @@ test("non-failure notifications are ignored", async () => {
         notification_type: "email",
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-MessagingMenu-tab", { count: 3 });
     await contains(".o-mail-MessagingMenu-tab :text('Notifications')", { count: 0 });
 });
@@ -363,8 +357,7 @@ test("mark unread channel as read", async () => {
     pyEnv["discuss.channel.member"].write([currentMemberId], { seen_message_id: messagId_1 });
     onRpcBefore("/discuss/channel/mark_as_read", (args) => expect.step("mark_as_read"));
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await triggerEvents(".o-mail-NotificationItem.o-interest", ["mouseenter"]);
     await click(".o-mail-MessagingMenu-actions button");
     await click(".o-dropdown-item:text('Mark Read')");
@@ -391,8 +384,7 @@ test("mark failure as read", async () => {
         notification_type: "email",
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Notifications'))");
+    await openMessagingMenu("Notifications");
     await triggerEvents(".o-mail-NotificationItem", ["mouseenter"], {
         contains: [
             [".o-mail-NotificationItem-name:text('Email Failure: Discussion Channel')"],
@@ -456,8 +448,7 @@ test("different discuss.channel are not grouped", async () => {
         },
     ]);
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Notifications'))");
+    await openMessagingMenu("Notifications");
     await contains(".o-mail-NotificationItem:has(:text(Email Failure: Discussion Channel))", {
         count: 2,
     });
@@ -468,8 +459,7 @@ test("different discuss.channel are not grouped", async () => {
 test("mobile: active icon is highlighted", async () => {
     patchUiSize({ size: SIZES.SM });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('Chats')");
+    await openMessagingMenu("chat");
     await contains(".o-mail-MessagingMenu-tab.active:text('Chats')");
 });
 
@@ -477,8 +467,7 @@ test("open chat window from preview", async () => {
     const pyEnv = await startServer();
     pyEnv["discuss.channel"].create({ name: "test" });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:text('Channels')");
+    await openMessagingMenu("channel");
     await click(".o-mail-NotificationItem");
     await contains(".o-mail-ChatWindow");
 });
@@ -543,19 +532,19 @@ test("basic rendering", async () => {
 
 test("switch tab", async () => {
     await start();
-    await click(".o_menu_systray .dropdown-toggle:has(i[aria-label='Messages'])");
+    await openMessagingMenu();
     await contains(".o-mail-MessagingMenu-tab.active:text('Chats')");
     await contains(".o-mail-MessagingMenu-tab:not(.active):text('Channels')");
     await contains(".o-mail-MessagingMenu-tab:not(.active):text('Meetings')");
-    await click(".o-mail-MessagingMenu-tab:text('Channels')");
+    await openMessagingMenu("channel");
     await contains(".o-mail-MessagingMenu-tab:not(.active):text('Chats')");
     await contains(".o-mail-MessagingMenu-tab.active:text('Channels')");
     await contains(".o-mail-MessagingMenu-tab:not(.active):text('Meetings')");
-    await click(".o-mail-MessagingMenu-tab:text('Meetings')");
+    await openMessagingMenu("meeting");
     await contains(".o-mail-MessagingMenu-tab:not(.active):text('Chats')");
     await contains(".o-mail-MessagingMenu-tab:not(.active):text('Channels')");
     await contains(".o-mail-MessagingMenu-tab.active:text('Meetings')");
-    await click(".o-mail-MessagingMenu-tab:text('Chats')");
+    await openMessagingMenu("chat");
     await contains(".o-mail-MessagingMenu-tab.active:text('Chats')");
     await contains(".o-mail-MessagingMenu-tab:not(.active):text('Channels')");
     await contains(".o-mail-MessagingMenu-tab:not(.active):text('Meetings')");
@@ -574,8 +563,7 @@ test("channel preview: basic rendering", async () => {
         res_id: channelId,
     });
     await start();
-    await click(".o_menu_systray .dropdown-toggle:has(i[aria-label='Messages'])");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await contains(".o-mail-NotificationItem");
     await contains(".o-mail-NotificationItem img");
     await contains(".o-mail-NotificationItem-name:text('General')");
@@ -631,7 +619,7 @@ test("filtered previews", async () => {
         },
     ]);
     await start();
-    await click(".o_menu_systray .dropdown-toggle:has(i[aria-label='Messages'])");
+    await openMessagingMenu();
     await contains(
         ".o-mail-MessagingMenu-tab.active:has(:text('Chats')) .o-mail-MessagingMenu-tabCounter:text(1)"
     );
@@ -639,7 +627,7 @@ test("filtered previews", async () => {
         ".o-mail-MessagingMenu-tab:has(:text('Channels')) .o-mail-MessagingMenu-tabCounter:text(1)"
     );
     await contains(".o-mail-NotificationItem-name:text('Mitchell Admin')");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await contains(".o-mail-NotificationItem-name:text('Mitchell Admin')");
     await contains(".o-mail-NotificationItem-name:text('channel1')");
 });
@@ -653,8 +641,7 @@ test("no code injection in message body preview from sanitized message", async (
         res_id: channelId,
     });
     await start();
-    await click(".o_menu_systray .dropdown-toggle:has(i[aria-label='Messages'])");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await contains(
         ".o-mail-NotificationItem-text:text('You: <em>&shoulnotberaised</em><script>throw new Error('CodeInjectionError');</script>')"
     );
@@ -670,8 +657,7 @@ test("<br/> tags in message body preview are transformed in spaces", async () =>
         res_id: channelId,
     });
     await start();
-    await click(".o_menu_systray .dropdown-toggle:has(i[aria-label='Messages'])");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await contains(".o-mail-NotificationItem-text:text('You: a b c d')");
 });
 
@@ -692,7 +678,7 @@ test("Messaging menu notification body of chat should show author name once", as
         res_id: channelId,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-NotificationItem-name:text('Demo User')");
     await contains(".o-mail-NotificationItem-text", { textContent: "Hey!" });
 });
@@ -701,8 +687,7 @@ test("Group chat should be displayed inside the chat section of the messaging me
     const pyEnv = await startServer();
     pyEnv["discuss.channel"].create({ channel_type: "group" });
     await start();
-    await click(".o_menu_systray .dropdown-toggle:has(i[aria-label='Messages'])");
-    await click(".o-mail-MessagingMenu-tab:text('Chats')");
+    await openMessagingMenu();
     await contains(".o-mail-NotificationItem");
 });
 
@@ -724,13 +709,12 @@ test("click on preview should mark as read and open the thread", async () => {
         res_partner_id: serverState.partnerId,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Inbox'))");
+    await openMessagingMenu("inbox");
     await contains(".o-mail-NotificationItem-name:text('Frodo Baggins')");
     await contains(".o-mail-Chatter", { count: 0 });
     await click(".o-mail-NotificationItem-name:text('Frodo Baggins')");
     await contains(".o-mail-Chatter");
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-NotificationItem-name:text('Frodo Baggins')", { count: 0 });
 });
 
@@ -758,8 +742,7 @@ test("preview should display last needaction message preview even if there is a 
         res_partner_id: serverState.partnerId,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Inbox'))");
+    await openMessagingMenu("inbox");
     await contains(
         ".o-mail-NotificationItem-text:text('Stranger: I am the oldest but needaction')"
     );
@@ -813,8 +796,7 @@ test("Attachment-only message preview shows file type icon", async () => {
         }))
     );
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await contains(".o-mail-NotificationItem:eq(0) i.fa-microphone");
     await contains(".o-mail-NotificationItem:eq(0):has(:text('Partner1: Voice Message'))");
     await contains(".o-mail-NotificationItem:eq(1) i.fa-video-camera");
@@ -852,8 +834,7 @@ test("Attachment-only message preview shows file names (2 files)", async () => {
         res_id: channel1,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await contains(".o-mail-NotificationItem-text:text('Partner: File.pdf and Image.jpeg')");
 });
 
@@ -888,8 +869,7 @@ test("Attachment-only message preview shows file names (3 files)", async () => {
         res_id: channel1,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await contains(
         ".o-mail-NotificationItem-text:text('Partner: File.pdf and 2 other attachments')"
     );
@@ -926,7 +906,7 @@ test("render message preview with message seen indicator in messaging menu", asy
         seen_message_id: messageId,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-NotificationItem-text:text('You: Peaky Blinders!')");
     await contains(".o-mail-MessageSeenIndicator[title='Seen by Thomas Shelby']");
 });
@@ -962,8 +942,7 @@ test("single preview for channel if it has unread and needaction messages", asyn
     });
 
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await contains(".o-mail-NotificationItem");
     await contains(".o-mail-NotificationItem-name:text('Test')");
     await contains(".o-mail-NotificationItem .badge:text('1')");
@@ -985,7 +964,7 @@ test("chat should show unread counter on receiving new messages", async () => {
         ],
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-NotificationItem-name:text('Partner1')");
     await contains(".o-mail-NotificationItem .badge:text('1')", { count: 0 });
     // simulate receiving a new message
@@ -1019,10 +998,9 @@ test("preview for channel shows deleted message preview when this is most recent
         res_id: channelId,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await click(".o-mail-NotificationItem");
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu();
     await contains(".o-mail-NotificationItem-text:text('Partner1: message-2')");
     // Simulate deletion of message-2
     rpc("/mail/message/update_content", {
@@ -1040,8 +1018,7 @@ test("messaging menu should show new needaction messages from chatter", async ()
     pyEnv["res.users"].write(serverState.userId, { notification_type: "inbox" });
     const partnerId = pyEnv["res.partner"].create({ name: "Frodo Baggins" });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Inbox'))");
+    await openMessagingMenu("inbox");
     await contains(".o-mail-NotificationItem-text:text('Frodo Baggins: @Mitchel Admin')", {
         count: 0,
     });
@@ -1081,8 +1058,7 @@ test("can open messaging menu even if messaging is not initialized", async () =>
         },
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Notifications'))");
+    await openMessagingMenu("Notifications");
     await contains(".o-mail-NotificationItem-name:text('Turn on notifications')");
     await expect.waitForSteps(["before init_messaging"]);
     resolve();
@@ -1096,8 +1072,7 @@ test("Can quick search when more than 20 items", async () => {
     }
     pyEnv["discuss.channel"].create([{ name: "Cool channel" }, { name: "Nice channel" }]);
     await start();
-    await click(".o_menu_systray .dropdown-toggle:has(i[aria-label='Messages'])");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await contains(".o-mail-NotificationItem", { count: 20 });
     await animationFrame();
     await scroll(".o-mail-MessagingMenu-tabContent", "bottom");
@@ -1133,8 +1108,7 @@ test("failure is removed from messaging menu when message is deleted", async () 
         res_partner_id: serverState.partnerId,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Notifications'))");
+    await openMessagingMenu("Notifications");
     await contains(".o-mail-NotificationItem", {
         contains: [
             [
@@ -1166,8 +1140,7 @@ test("ensure messaging menu shows standalone inbox messages", async () => {
         res_partner_id: serverState.partnerId,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Inbox'))");
+    await openMessagingMenu("inbox");
     await click(".o-mail-NotificationItem");
     await contains(".o-mail-NotificationItem-name:text('Partner1')");
     await contains(".o-mail-NotificationItem-text:text('Message with needaction')");
@@ -1196,8 +1169,7 @@ test("user notification from inbox redirect to record chatter", async () => {
         },
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Inbox'))");
+    await openMessagingMenu("inbox");
     await click(".o-mail-NotificationItem .o-mail-NotificationItem-text:text('You: Hello world!')");
     expect.waitForSteps([`doAction - res.partner - ${serverState.partnerId}`]);
 });
@@ -1212,7 +1184,6 @@ test("preserve message link formatting in messaging menu", async () => {
         res_id: channelId,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await contains(`.o-mail-NotificationItem-text a[href="https://odoo.com/"]`);
 });

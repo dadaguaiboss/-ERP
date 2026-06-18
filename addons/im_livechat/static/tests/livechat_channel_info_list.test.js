@@ -273,8 +273,7 @@ test("info panel toggle state persists across chats", async () => {
         },
     ]);
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openDiscuss("tab:livechat");
     await click(".o-mail-NotificationItem:has(:text('Visitor 1'))");
     await contains(".o-livechat-ChannelInfoList");
     await click("button[name='livechat-info']");
@@ -309,25 +308,24 @@ test("auto-open of livechat info & members panels should combine", async () => {
         },
     ]);
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text(Channels))");
+    await openDiscuss("tab:channel");
     await click(".o-mail-NotificationItem:has(:text('General'))");
     await contains(".o-discuss-ChannelMemberList");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='livechat']");
     await click(".o-mail-NotificationItem:has(:text('Visitor'))");
     await contains(".o-discuss-ChannelMemberList", { count: 0 });
     await contains(".o-livechat-ChannelInfoList");
     await click("button[name='livechat-info']");
     await contains(".o-livechat-ChannelInfoList", { count: 0 });
     await contains(".o-discuss-ChannelMemberList", { count: 0 });
-    await click(".o-mail-MessagingMenu-tab:has(:text(Channels))");
+    await click(".o-mail-MessagingMenu-tab[data-id='channel']");
     await click(".o-mail-NotificationItem:has(:text('General'))");
     await contains(".o-discuss-ChannelMemberList");
     await contains(".o-livechat-ChannelInfoList", { count: 0 });
     await click("button[name='member-list']");
     await contains(".o-discuss-ChannelMemberList", { count: 0 });
     await contains(".o-livechat-ChannelInfoList", { count: 0 });
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='livechat']");
     await click(".o-mail-NotificationItem:has(:text('Visitor'))");
     await click("button[name='livechat-info']");
     await contains(".o-livechat-ChannelInfoList");
@@ -335,7 +333,7 @@ test("auto-open of livechat info & members panels should combine", async () => {
     await click("button[name='member-list']");
     await contains(".o-discuss-ChannelMemberList");
     await contains(".o-livechat-ChannelInfoList", { count: 0 });
-    await click(".o-mail-MessagingMenu-tab:has(:text(Channels))");
+    await click(".o-mail-MessagingMenu-tab[data-id='channel']");
     await click(".o-mail-NotificationItem:has(:text('General'))");
     await contains(".o-discuss-ChannelMemberList");
     await contains(".o-livechat-ChannelInfoList", { count: 0 });

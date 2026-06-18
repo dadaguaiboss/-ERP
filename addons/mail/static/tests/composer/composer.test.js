@@ -1564,9 +1564,9 @@ test("composer reply-to message is restored on thread change", async () => {
     await click(".o-dropdown-item:contains('Reply')");
     await contains(".o-mail-Composer:contains('Replying to')");
     await insertText(".o-mail-Composer-input", "Hello World!");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Inbox'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='inbox']");
     await contains(".o-mail-Message", { count: 0 });
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='channel']");
     await click(".o-mail-NotificationItem:has(:text('General'))");
     await contains(".o-mail-Message");
     await contains(".o-mail-Composer:contains('Replying to')");
@@ -1585,9 +1585,9 @@ test("composer reply-to message is restored on thread change", async () => {
         await getIndexedDB("composer", store["discuss.channel"].get(channelId).composer.localId)
     ).toBe(undefined);
     // check IndexedDB empty, change thread to force save in local storage if needed (debounced otherwise)
-    await click(".o-mail-MessagingMenu-tab:has(:text('Inbox'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='inbox']");
     await contains(".o-mail-Message", { count: 0 });
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='channel']");
     await click(".o-mail-NotificationItem:has(:text('General'))");
     expect(
         await getIndexedDB("composer", store["discuss.channel"].get(channelId).composer.localId)

@@ -28,18 +28,13 @@
             <MessagingMenuItem
                 t-foreach="this.messages()" t-as="message" t-key="'msg_' + message.id"
                 message="message"
+                thread="message.thread"
                 activeTab="this.props.activeTab"
                 onClickItem="() => this.onClickItem(message, message.thread)"
             />
-            <MessagingMenuItem
-                t-foreach="this.threads()" t-as="thread" t-key="thread.localId"
-                thread="thread"
-                activeTab="this.props.activeTab"
-                onClickItem="() => this.onClickItem(null, thread)"
-            />
             <t t-if="this.isEmpty()">
                 <MessagingMenuEmpty t-if="this.noSearchResultText" title="this.noSearchResultText"/>
-                <t t-elif="this.props.activeTab().filterStatusByKey[this.selectedFilterId()] === 'loaded' and this.props.activeTab().emptyState">
+                <t t-elif="this.props.activeTab().loadingStatusByFilterId[this.selectedFilterId()] === 'loaded' and this.props.activeTab().emptyState">
                     <t t-set="emptyState" t-value="this.props.activeTab().emptyState"/>
                     <t t-if="emptyState.component" t-component="emptyState.component" tab="this.props.activeTab()" title="emptyState.title" subtitle="emptyState.subtitle"/>
                     <MessagingMenuEmpty t-else="" title="emptyState.title" subtitle="emptyState.subtitle"/>
@@ -63,6 +58,7 @@
             }"
             t-on-click="() => this.props.onTabChange(tab)"
             t-att-aria-label="tab.label"
+            t-att-data-id="tab.id"
         >
             <i t-attf-class="o-mail-MessagingMenu-tabIcon {{ this.props.activeTab().eq(tab) and tab.activeIcon ? tab.activeIcon : tab.icon }} rounded-pill mx-auto p-2 fs-5"/>
             <span class="o-xsmaller text-nowrap" t-out="tab.label"/>

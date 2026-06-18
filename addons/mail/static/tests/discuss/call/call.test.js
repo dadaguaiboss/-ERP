@@ -10,6 +10,7 @@ import {
     makeMockRtcNetwork,
     mockGetMedia,
     openDiscuss,
+    openMessagingMenu,
     patchUiSize,
     setupChatHub,
     SIZES,
@@ -146,12 +147,12 @@ test("leaving the call unpins an empty meeting channel", async () => {
         name: "General",
         default_display_mode: "video_full_screen",
     });
-    await advanceTime(1000); // Ensure last_interest_dt in the past.
     await start();
     await openDiscuss(channelId);
     await contains(".o-mail-MessagingMenuItem:has(:text('General'))");
     await click("[title='Start Call']");
     await contains(".o-discuss-Call");
+    await advanceTime(60_000); // Ensure unpin_dt after last_interest_dt.
     await click(".o-discuss-CallActionList button[aria-label='Disconnect']");
     await contains(".o-discuss-Call", { count: 0 });
     await contains(".o-mail-MessagingMenuEmpty:has(:text('No video conference planned!'))");
@@ -187,8 +188,7 @@ test("show call UI in chat window when in call", async () => {
     const pyEnv = await startServer();
     pyEnv["discuss.channel"].create({ name: "General" });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openMessagingMenu("channel");
     await click(".o-mail-NotificationItem-name:text('General')");
     await contains(".o-mail-ChatWindow");
     await contains(".o-discuss-Call", { count: 0 });
@@ -347,7 +347,7 @@ test("Create a direct message channel when clicking on start a meeting", async (
     await openDiscuss(channelId);
     await contains(".o-mail-Thread:contains('Welcome to #Slytherin!')");
     await contains(".o-mail-Message");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Meetings'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='meeting']");
     await click("button:text('Meeting')");
     await contains(".o-mail-MessagingMenuItem:has(:text('Meeting, Jan 1'))");
     await contains(".o-discuss-Call");
@@ -473,7 +473,7 @@ test("'New Meeting' in mobile", async () => {
     await contains(".o-mail-Thread:contains('Welcome to #Slytherin!')");
     await contains(".o-mail-Message");
     await contains("button[title*='Close Chat Window']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Meetings'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='meeting']");
     await click("button:text('Meeting')");
     await click(".o-mail-MeetingReadyBanner button:text('Add Others')");
     await click(".o-discuss-ChannelInvitation-selectable:has(:text('Partner 2'))");
@@ -544,7 +544,7 @@ test("Dropzones below fullscreen meeting view are disabled", async () => {
     await start();
     await openDiscuss(channelId);
     await contains(".o-mail-Message", { count: 2 });
-    await click(".o-mail-MessagingMenu-tab:has(:text('Meetings'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='meeting']");
     await click("button:text('Meeting')");
     await contains(".o-mail-Meeting.o-fullscreen");
     await click(".o-mail-Meeting button[title='Chat']");
@@ -967,14 +967,14 @@ test("Shows warning badge on mic/camera on non-granted permission in meeting con
     rtc.cameraPermission = "denied";
     await openDiscuss(channelId);
     await contains(".o-mail-DiscussContent-threadName[title='General']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Meetings'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='meeting']");
     await click("button:text('Meeting')");
     await contains(".o-mail-Meeting");
     await contains("button[title='Turn camera off']");
     await contains("button[title='Turn camera off'].o-tag-DANGER");
     await contains("button[title='Turn camera off'].o-tag-WARNING_BADGE");
     await rtc.exitFullscreen();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='channel']");
     await click(".o-mail-NotificationItem:has(:text('General'))");
     await click("[title='Join Call']");
     await contains("button[title='Turn camera on']");
@@ -1279,8 +1279,7 @@ test("Meeting chat panel excludes call notifications for 'New Meeting' channels"
     mockDate("2026-01-01 10:00:00");
     const env = await start();
     const rtc = env.services["discuss.rtc"];
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:text('Meetings')");
+    await openDiscuss("tab:meeting");
     await click("button:text('Meeting')");
     await contains(".o-mail-MeetingReadyBanner");
     await press("escape");
@@ -1372,8 +1371,7 @@ test("Escape closes meeting UI layers sequentially", async () => {
 
 test("Access to Pinned Messages from Meeting Chat", async () => {
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:text('Meetings')");
+    await openDiscuss("tab:meeting");
     await click("button:text(Meeting)");
     await contains(".o-mail-MeetingReadyBanner");
     await click("[title='Chat']");

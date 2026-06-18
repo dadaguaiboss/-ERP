@@ -5,6 +5,7 @@ import {
     defineMailModels,
     insertText,
     openDiscuss,
+    openMessagingMenu,
     patchUiSize,
     start,
     startServer,
@@ -205,6 +206,10 @@ test("counter is taking into account non-fetched channels", async () => {
         model: "discuss.channel",
         res_id: channelId,
     });
+    // Ensure compute unread counter is done before starting the test. Otherwise, the
+    // field might be sent as part of the `_sync_field_names` flow, thus inserting the
+    // channel into the store.
+    pyEnv["discuss.channel.member"]._compute_message_unread_counter();
     await start();
     await contains(".o-mail-MessagingMenuDropdown-counter:text('1')");
     expect(
@@ -304,8 +309,7 @@ test("counter does not double count channel needaction messages", async () => {
         res_partner_id: serverState.partnerId,
     });
     await start();
-    await click(".o_menu_systray i[aria-label='Messages']");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))"); // fetch channels
+    await openMessagingMenu("channel"); // fetch channels
     await contains(".o-mail-NotificationItem", { text: "General" }); // ensure channels fetched
     await contains(".o-mail-MessagingMenuDropdown-counter:text('1')");
 });

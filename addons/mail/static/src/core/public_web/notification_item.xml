@@ -22,7 +22,7 @@
                         <t t-call-slot="sideContent"/>
                     </t>
                 </div>
-                <div class="d-flex flex-column align-items-start"><t t-call-slot="name-extra"/></div>
+                <div class="d-flex flex-column align-items-start"><t t-call-slot="name-after"/></div>
                 <div class="d-flex o-mail-NotificationItem-line">
                     <div class="d-flex flex-column flex-grow-1 overflow-hidden">
                         <div class="o-mail-NotificationItem-text" t-att-class="{ 'text-truncate': this.props.textTruncate, 'text-start': !this.props.textTruncate, 'small': !this.ui.isSmall, 'o-muted': this.props.muted, 'o_line_clamp': this.props.textMaxLine !== undefined }" t-att-style="this.props.textMaxLine !== undefined ? '--lines-clamp: ' + this.props.textMaxLine + ';' : ''">

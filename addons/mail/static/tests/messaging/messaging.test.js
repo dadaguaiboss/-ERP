@@ -96,8 +96,7 @@ test("Show conversations with new message in chat hub (outside of discuss app)",
     );
     await expect.waitForSteps(["discuss.channel/new_message"]);
     await contains(".o-mail-ChatBubble[name='GroupChat']");
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Live Chats'))");
+    await openDiscuss("tab:livechat");
     await contains(".o-mail-Discuss[data-active]");
     // simulate receiving new message (chat, inside discuss app)
     await contains(".o-mail-MessagingMenuItem:contains('Dumbledore') .badge", { count: 0 });

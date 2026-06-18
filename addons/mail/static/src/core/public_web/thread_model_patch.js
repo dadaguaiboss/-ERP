@@ -23,33 +23,7 @@ const threadModelPatch = {
                 }
             },
         });
-        this.messagingMenuTabs = fields.Many("MessagingMenuTab", {
-            inverse: "threads",
-            /** @this {import("models").Thread} */
-            compute() {
-                return this.store.messagingMenu.tabs.filter(
-                    (tab) =>
-                        tab.matchesThread(this) || tab.filters.some((f) => f.matchesThread?.(this))
-                );
-            },
-            eager: true,
-        });
-        this.primaryMessagingMenuTab = fields.One("MessagingMenuTab", {
-            /** @this {import("models").Thread} */
-            compute() {
-                return this.messagingMenuTabs[0];
-            },
-        });
-        this.messagingMenuTabsWithCounter = fields.Many("MessagingMenuTab", {
-            inverse: "threadsWithCounter",
-            /** @this {import("models").Thread} */
-            compute() {
-                return this._computeMessagingMenuTabsWithCounter();
-            },
-            eager: true,
-        });
     },
-    _computeMessagingMenuTabsWithCounter() {},
     /** @param {boolean} pushState */
     setAsDiscussThread(pushState) {
         if (pushState === undefined) {

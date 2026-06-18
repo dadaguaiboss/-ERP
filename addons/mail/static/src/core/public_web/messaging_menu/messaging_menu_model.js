@@ -10,41 +10,41 @@ export class MessagingMenu extends Record {
         nav.initializeCountersFetcher = nav.store.makeCachedFetchData(
             "/mail/messaging_menu/initialize_counters",
             () => {
-                const channel_domain_by_tab_id = {};
-                const message_domain_by_tab_id = {};
+                const domain_by_tab_id_by_display_mode = {};
                 for (const tab of nav.tabs) {
                     if (tab.domain && !tab.hidden) {
-                        const map =
-                            tab.displayMode === "channel"
-                                ? channel_domain_by_tab_id
-                                : message_domain_by_tab_id;
-                        map[tab.id] = tab.domain;
+                        domain_by_tab_id_by_display_mode[tab.displayMode] ??= {};
+                        domain_by_tab_id_by_display_mode[tab.displayMode][tab.id] = tab.domain;
                     }
                 }
-                return { channel_domain_by_tab_id, message_domain_by_tab_id };
+                return { domain_by_tab_id_by_display_mode };
             }
         );
         return nav;
     }
     globalCounter = fields.Attr(0, {
         compute() {
-            const counter = this.visibleTabs.reduce(
-                (sum, t) => sum + (t.counterStyle === "unread" ? t.counter ?? 0 : 0),
-                0
-            );
-            // Discuss channel model can be missing when initializing the store (dummy store).
-            if (!this.inboxTab || !this["discuss.channel"]) {
-                return counter;
-            }
-            // Needactions are counted in the inbox tab, but we want to discard them for
-            // channel so that there is only +1 per channel.
-            const channelsNeedactionCounter = Object.values(this["discuss.channel"].records).reduce(
-                (acc, channel) => acc + channel.message_needaction_counter,
-                0
-            );
-            return counter - channelsNeedactionCounter;
+            return this._computeGlobalCounter();
         },
     });
+    _computeGlobalCounter() {
+        return this.visibleTabs.reduce(
+            (sum, t) => sum + (t.counterStyle === "unread" ? t.counter ?? 0 : 0),
+            0
+        );
+    }
+    /** Extra domain appended to the inbox tab. Empty in core; extended by extensions. */
+    get inboxExtraDomain() {
+        return [];
+    }
+    /** Extra domain appended to the history tab. Empty in core; extended by extensions. */
+    get historyExtraDomain() {
+        return [];
+    }
+    /** Extra membership predicate AND-ed into the inbox tab. Always true in core. */
+    inboxMatchesExtra() {
+        return true;
+    }
     bookmarkTab = fields.One("MessagingMenuTab", {
         compute() {
             return {
@@ -62,6 +62,7 @@ export class MessagingMenu extends Record {
                     {
                         id: "remove-all-bookmarks",
                         btnText: _t("Remove all"),
+                        isDisabled: () => !this.bookmarkTab.counter,
                         onClick: () => this.store.removeAllBookmarks(),
                     },
                 ],
@@ -78,10 +79,7 @@ export class MessagingMenu extends Record {
                 id: "history",
                 counterStyle: "count",
                 displayMode: "message",
-                domain: [
-                    ["needaction", "=", false],
-                    ["model", "!=", "discuss.channel"],
-                ],
+                domain: [["needaction", "=", false], ...this.historyExtraDomain],
                 icon: "fa fa-history",
                 sequence: 120,
                 label: _t("History"),
@@ -102,10 +100,7 @@ export class MessagingMenu extends Record {
             return {
                 id: "inbox",
                 displayMode: "message",
-                domain: [
-                    ["needaction", "=", true],
-                    ["model", "!=", "discuss.channel"],
-                ],
+                domain: [["needaction", "=", true], ...this.inboxExtraDomain],
                 icon: "fa fa-inbox",
                 sequence: 105,
                 label: _t("Inbox"),
@@ -113,12 +108,12 @@ export class MessagingMenu extends Record {
                     title: _t("You're all caught up!"),
                     subtitle: _t("New messages will appear here."),
                 },
-                matchesMessage: (msg) => msg.needaction && msg.thread?.model !== "discuss.channel",
+                matchesMessage: (msg) => msg.needaction && this.inboxMatchesExtra(msg),
                 actions: [
                     {
                         id: "mark-all-read",
                         btnText: _t("Mark all read"),
-                        isDisabled: () => !this.inboxTab?.counter,
+                        isDisabled: () => !this.inboxTab.counter,
                         onClick: () => this.store.markInboxMessagesAsRead(),
                     },
                 ],

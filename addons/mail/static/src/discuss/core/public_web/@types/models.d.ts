@@ -8,13 +8,21 @@ declare module "models" {
         lastSubChannelLoaded: DiscussChannel;
         loadMoreSubChannels: (param0: { searchTerm: string }) => Promise<void>;
         loadSubChannelsDone: boolean;
+        messagingMenuTabs: MessagingMenuTab[];
+        messagingMenuTabsWithCounter: MessagingMenuTab[];
         notifyDescriptionToServer: (description: string) => Promise<unknown>;
         notifyMessageToUser: (message: Message) => Promise<void>;
+        primaryMessagingMenuTab: MessagingMenuTab;
     }
     export interface MessagingMenu {
         channelTab: MessagingMenuTab;
         chatTab: MessagingMenuTab;
         meetingTab: MessagingMenuTab;
+    }
+    export interface MessagingMenuTab {
+        channels: DiscussChannel[];
+        channelsWithCounter: DiscussChannel[];
+        matchesChannel: (channel: DiscussChannel) => boolean;
     }
     export interface Store {
         channels: ReturnType<Store['makeCachedFetchData']>;

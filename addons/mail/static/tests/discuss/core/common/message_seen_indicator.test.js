@@ -306,7 +306,7 @@ test("no seen indicator in 'channel' channels (with is_typing)", async () => {
     await openDiscuss(channelId);
     await contains(".o-mail-Message:has(:text('channel-msg'))");
     await contains(".o-mail-MessageSeenIndicator .fa-check", { count: 0 }); // none in channel
-    await click(".o-mail-MessagingMenu-tab:has(:text('Chats'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='chat']");
     await click(".o-mail-NotificationItem:has(:text('Demo User'))");
     await contains(".o-mail-Message:has(:text('chat-msg'))");
     await contains(".o-mail-MessageSeenIndicator .fa-check", { count: 0 }); // not seen in chat
@@ -337,7 +337,7 @@ test("no seen indicator in 'channel' channels (with is_typing)", async () => {
         })
     );
     await contains(".o-mail-Message .o-mail-MessageSeenIndicator .fa-check", { count: 2 }); // seen in chat
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='channel']");
     await click(".o-mail-NotificationItem:has(:text('test-channel'))");
     await contains(".o-mail-Message:has(:text('channel-msg'))");
     await contains(".o-mail-MessageSeenIndicator .fa-check", { count: 0 }); // none in channel

@@ -166,10 +166,9 @@ test("unnamed group chat should display correct name just after being invited", 
         },
     ]);
     await start();
-    await openDiscuss();
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))");
+    await openDiscuss("tab:channel");
     await contains(".o-mail-NotificationItem:has(:text('General'))");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Chats'))");
+    await click(".o-mail-MessagingMenu-tab[data-id='chat']");
     await contains(".o-mail-MessagingMenu-tab:has(:text('Chats')).active");
     await contains(".o-mail-NotificationItem:has(:text('Jane and Mitchell Admin'))", {
         count: 0,

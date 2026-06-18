@@ -15,6 +15,41 @@ const discussChannelPatch = {
         });
         this.lastSubChannelLoaded = fields.One("discuss.channel");
         this.loadSubChannelsDone = false;
+        this.messagingMenuTabs = fields.Many("MessagingMenuTab", {
+            inverse: "channels",
+            /** @this {import("models").DiscussChannel} */
+            compute() {
+                return this.store.messagingMenu.tabs.filter(
+                    (tab) =>
+                        tab.matchesChannel?.(this) ||
+                        tab.filters.some((f) => f.matchesChannel?.(this))
+                );
+            },
+            eager: true,
+        });
+        this.primaryMessagingMenuTab = fields.One("MessagingMenuTab", {
+            /** @this {import("models").DiscussChannel} */
+            compute() {
+                return this.messagingMenuTabs[0];
+            },
+        });
+        this.messagingMenuTabsWithCounter = fields.Many("MessagingMenuTab", {
+            inverse: "channelsWithCounter",
+            /** @this {import("models").DiscussChannel} */
+            compute() {
+                return this._computeMessagingMenuTabsWithCounter();
+            },
+            eager: true,
+        });
+    },
+    _computeMessagingMenuTabsWithCounter() {
+        if (
+            this.self_member_id?.is_pinned &&
+            !this.self_member_id.mute_until_dt &&
+            (this.self_member_id.message_unread_counter || this.message_needaction_counter)
+        ) {
+            return [...this.messagingMenuTabs];
+        }
     },
     _computeCanHide() {
         return Boolean(super._computeCanHide() || this?.isLocallyPinned);
@@ -143,7 +178,7 @@ const discussChannelPatch = {
         }
         if (!this.self_member_id?.is_pinned && !this.isLocallyPinned && this.discussAppAsThread) {
             if (this.store.discuss.isActive) {
-                const newChannel = this.store.messagingMenu.channelTab.threads.find(
+                const newChannel = this.store.messagingMenu.channelTab.channels.find(
                     (channel) => channel.self_member_id?.is_pinned
                 );
                 if (newChannel) {

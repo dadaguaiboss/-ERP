@@ -42,10 +42,10 @@ test("can create a new channel", async () => {
     await start();
     await openDiscuss();
     await waitStoreFetch([
-        "/mail/messaging_menu/initialize_counters",
         "init_messaging",
         "failures",
         "systray_get_activities",
+        "/mail/messaging_menu/initialize_counters",
         "/mail/messaging_menu/load_more",
     ]);
     await contains(".o-mail-Discuss");
@@ -131,10 +131,10 @@ test("can make a DM chat", async () => {
     });
     await start();
     await waitStoreFetch([
-        "/mail/messaging_menu/initialize_counters",
         "init_messaging",
         "failures",
         "systray_get_activities",
+        "/mail/messaging_menu/initialize_counters",
     ]);
     await openDiscuss();
     await waitStoreFetch(["/mail/messaging_menu/load_more"]);
@@ -234,7 +234,7 @@ test("no conversation selected when opening non-existing channel in discuss", as
     await start();
     await openDiscuss(200); // non-existing id
     await contains("h4:text('No conversation selected.')");
-    await click(".o-mail-MessagingMenu-tab:has(:text('Channels'))"); // check no crash
+    await click(".o-mail-MessagingMenu-tab[data-id='channel']"); // check no crash
 });
 
 test("can access portal partner profile from avatar popover", async () => {

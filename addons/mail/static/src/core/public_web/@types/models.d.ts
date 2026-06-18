@@ -10,9 +10,6 @@ declare module "models" {
     export interface Thread {
         askLeaveConfirmation: (body: string) => Promise<void>;
         discussAppAsThread: DiscussApp;
-        messagingMenuTabs: MessagingMenuTab[];
-        messagingMenuTabsWithCounter: MessagingMenuTab[];
-        primaryMessagingMenuTab: MessagingMenuTab;
         setActiveURL: () => void;
         setAsDiscussThread: (pushState: boolean) => void;
     }
