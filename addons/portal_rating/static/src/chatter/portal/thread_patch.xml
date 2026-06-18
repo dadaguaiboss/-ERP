@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="mail.Thread.loadOlder" t-inherit-mode="extension">
+        <xpath expr="." position="inside">
+            <div t-if="this.env.reviewChatter" class="o-portal-review-load-more d-flex align-items-center gap-2 px-2">
+                <hr class="o-discuss-separator flex-grow-1"/>
+                <t t-call="mail.Thread.loadOlder.button"/>
+                <hr class="o-discuss-separator flex-grow-1"/>
+            </div>
+        </xpath>
+    </t>
+</templates>
