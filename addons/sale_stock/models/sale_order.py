@@ -334,3 +334,13 @@ class SaleOrder(models.Model):
         """ remove the given references from the list of references. """
         self.ensure_one()
         self.stock_reference_ids = [Command.unlink(stock_reference.id) for stock_reference in reference]
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_draft_or_cancel(self):
+        """ Override to also block deletion when linked pickings/deliveries exist. """
+        super()._unlink_except_draft_or_cancel()
+        for order in self:
+            if order.picking_ids:
+                raise UserError(_(
+                    "You cannot delete a sales order that has linked delivery orders. "
+                    "Please cancel or delete the related pickings first."))
