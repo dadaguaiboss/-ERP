@@ -26,3 +26,10 @@ class ResRole(models.Model):
         )
         for role in self:
             role.user_ids_count = user_count_by_role.get(role, 0)
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_fallback_activities(self):
+        activities = self.env['mail.activity'].sudo().search([('role_id', 'in', self.ids)])
+        for activity in activities:
+            if not activity.user_id and activity.create_uid and activity.create_uid.active:
+                activity.user_id = activity.create_uid

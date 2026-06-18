@@ -1,4 +1,5 @@
 import { useAttachmentUploader } from "@mail/core/common/attachment_uploader_hook";
+import { ActivityAssignPopover } from "@mail/core/web/activity_assign_popover";
 import { ActivityMailTemplate } from "@mail/core/web/activity_mail_template";
 import { ActivityMarkAsDone } from "@mail/core/web/activity_markasdone_popover";
 import { computeDelay, getMsToTomorrow } from "@mail/utils/common/dates";
@@ -28,6 +29,7 @@ export class Activity extends Component {
         });
         this.showDetails = signal(false);
         this.toggleFn = toggleFn;
+        this.assignPopover = usePopover(ActivityAssignPopover, { position: "bottom" });
         this.markDonePopover = usePopover(ActivityMarkAsDone, { position: "right" });
         this.avatarCard = usePopover(AvatarCard);
         onMounted(() => {
@@ -54,6 +56,17 @@ export class Activity extends Component {
 
     get delay() {
         return computeDelay(this.props.activity.date_deadline);
+    }
+
+    async onClickAssign(ev) {
+        if (this.assignPopover.isOpen) {
+            this.assignPopover.close();
+            return;
+        }
+        this.assignPopover.open(ev.currentTarget, {
+            activity: this.props.activity,
+            onActivityChanged: this.props.onActivityChanged,
+        });
     }
 
     async onClickMarkAsDone(ev) {

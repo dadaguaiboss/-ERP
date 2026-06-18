@@ -260,9 +260,22 @@ class ResUsers(models.Model):
         return write_res
 
     def action_archive(self):
-        activities_to_delete = self.env['mail.activity'].sudo().search([('user_id', 'in', self.ids)])
-        activities_to_delete.unlink()
+        activities = self.env['mail.activity'].sudo().search([('user_id', 'in', self.ids)])
+        for activity in activities:
+            if not activity.role_id and activity.create_uid and activity.create_uid not in self and activity.create_uid.active:
+                activity.user_id = activity.create_uid
+            else:
+                activity.user_id = False
         return super().action_archive()
+
+    @api.ondelete(at_uninstall=False)
+    def _unlink_fallback_activities(self):
+        activities = self.env['mail.activity'].sudo().search([('user_id', 'in', self.ids)])
+        for activity in activities:
+            if not activity.role_id and activity.create_uid and activity.create_uid not in self and activity.create_uid.active:
+                activity.user_id = activity.create_uid
+            else:
+                activity.user_id = False
 
     def _notify_security_setting_update(self, subject, content, mail_values=None, **kwargs):
         """ This method is meant to be called whenever a sensitive update is done on the user's account.

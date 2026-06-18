@@ -34,6 +34,7 @@ export class ActivityCell extends Component {
             resModel: types.string(),
             summaries: types.array(),
             userAssignedIds: types.array(types.number()),
+            roleAssignedIds: types.array(types.number()).optional(),
         });
         this.popover = usePopover(ActivityListPopover, { position: "bottom-start" });
         this.contentRef = useRef("content");
