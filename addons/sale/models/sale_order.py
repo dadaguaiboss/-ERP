@@ -1036,6 +1036,12 @@ class SaleOrder(models.Model):
                 raise UserError(_(
                     "You can not delete a sent quotation or a confirmed sales order."
                     " You must first cancel it."))
+            # Block deletion if downstream records exist (invoices, deliveries)
+            # Only check non-cancelled invoices (cancelled invoices don't orphan records)
+            if order.invoice_ids.filtered(lambda inv: inv.state != 'cancel'):
+                raise UserError(_(
+                    "You cannot delete a sales order that has linked invoices. "
+                    "Please cancel or delete the related invoices first."))
 
     def write(self, vals):
         if 'pricelist_id' in vals and any(so.state == 'sale' for so in self):
