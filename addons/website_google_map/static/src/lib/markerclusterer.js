@@ -1026,7 +1026,7 @@ Cluster.prototype.updateIcon = function() {
  * @ignore
  */
 function ClusterIcon(cluster, styles, opt_padding) {
-  cluster.getMarkerClusterer().extend(ClusterIcon, google.maps.OverlayView);
+  Object.setPrototypeOf(ClusterIcon.prototype, google.maps.OverlayView.prototype);
 
   this.styles_ = styles;
   this.padding_ = opt_padding || 0;
