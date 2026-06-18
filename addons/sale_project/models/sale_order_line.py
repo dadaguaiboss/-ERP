@@ -176,7 +176,7 @@ class SaleOrderLine(models.Model):
         """Generate project values"""
         # create the project or duplicate one
         values = {
-            'name': '%s - %s' % (self.order_id.client_order_ref, self.order_id.name) if self.order_id.client_order_ref else self.order_id.name,
+            'name': '%s - %s - %s' % (self.order_id.client_order_ref, self.order_id.name, self.order_id.partner_id.name) if self.order_id.client_order_ref else "%s - %s" % (self.order_id.name, self.order_id.partner_id.name),
             'account_id': self.env.context.get('project_account_id') or self.order_id.project_account_id.id or self.env['account.analytic.account'].create(self.order_id._prepare_analytic_account_data()).id,
             'partner_id': self.order_id.partner_id.id,
             'active': True,
