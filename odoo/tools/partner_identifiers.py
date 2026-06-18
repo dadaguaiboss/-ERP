@@ -2,9 +2,8 @@ from stdnum import (
     ean,
     lei,
 )
-
 from stdnum.at import uid as at_en
-from stdnum.au import acn as au_acn
+from stdnum.au import acn as au_acn, abn as au_abn
 from stdnum.be import vat as be_vat
 from stdnum.br import cpf as br_cn
 from stdnum.ch import uid as ch_uid
@@ -13,19 +12,26 @@ from stdnum.ee import registrikood as ee_en
 from stdnum.eu import vat as eu_vat
 from stdnum.fi import ytunnus as fi_en
 from stdnum.fr import nir as fr_cn, siret as fr_siret, siren as fr_siren
+from stdnum.gb import vat as gb_vat
+from stdnum.ie import pps as ie_ppsn
 from stdnum.jp import cn as jp_en
 from stdnum.lv import pvn as lv_en
 from stdnum.ma import ice as ma_ice
 from stdnum.no import orgnr as no_en
+from stdnum.ro import cui as ro_cui
 from stdnum.se import orgnr as se_en
 from stdnum.sg import uen as sg_en
 
 from odoo.tools.translate import LazyTranslate
-from odoo.addons.account.tools.partner_identifier_validation import nl_kvk_validate, nl_oin_validate, th_branch_code_validate
-from odoo.addons.account.tools.country_groups import FR_AND_DOM_TOM, SEPA_COUNTRIES
+from odoo.tools.partner_identifier_validation import nl_kvk_validate, nl_oin_validate, th_branch_code_validate
 
+from odoo.addons.base.models.res_country import (
+    FR_AND_OVERSEAS_TERRITORIES,
+    SEPA_COUNTRIES,
+)
 
 _lt = LazyTranslate(__name__)
+
 
 # -------------------------------------------------------------------------
 # NAMING:
@@ -34,20 +40,13 @@ _lt = LazyTranslate(__name__)
 # - TIN = tax identification number (TIN, GST and VAT number are typically used to report taxes)
 # - VAT = value added tax
 # - GST = goods and services tax
-# DOCUMENTATION:
-# - https://docs.peppol.eu/poacc/billing/3.0/codelist/eas/
 # -------------------------------------------------------------------------
-
 GLN_SHARED_VALS = {
     'placeholder': '9780471117094',
     'validation_function': ean.validate,
 }
 
-SHADOWS_GLN = ['HR_EN', 'HU_EN', 'NZ_EN']
-
-TIN_CATEGORIES = ['TIN', 'VAT', 'GST']
-
-IDENTIFIERS_METADATA = {
+TIN_METADATA = {
     'AD_VAT': {  # NRT
         # https://www.oecd.org/tax/automatic-exchange/crs-implementation-and-assistance/tax-identification-numbers/Andorra-TIN.pdf
         'scheme': '9922',
@@ -71,59 +70,23 @@ IDENTIFIERS_METADATA = {
         'category': 'TIN',
         'countries': ['AR'],
     },
-    'AT_EN': {
-        'sequence': 10,
-        'scheme': '9915',
-        'label': _lt('Company registry'),
-        'help': _lt('Austrian company registry number (UID).'),
-        'category': 'EN',
-        'validation_function': at_en.validate,
-        'countries': ['AT'],
-    },
     'AT_VAT': {
         'scheme': '9914',
         'placeholder': 'ATU12345675',
         'category': 'VAT',
         'countries': ['AT'],
     },
-    'AU_ACN': {
-        'sequence': 10,
-        'label': _lt('ACN'),
-        'help': _lt('Australian Company Number.'),
-        'placeholder': '004085616',
-        'category': 'EN',
-        'validation_function': au_acn.validate,
-        'countries': ['AU'],
-    },
     'AU_ABN': {
         'scheme': '0151',
         'placeholder': '83 914 571 673',
         'category': 'GST',
+        'validation_function': au_abn.validate,
         'countries': ['AU'],
     },
     'BA_VAT': {
         'scheme': '9924',
         'category': 'VAT',
         'countries': ['BA'],
-    },
-    'BE_CN': {
-        'sequence': 200,
-        'scheme': '0008',
-        'label': _lt('Citizen Identification'),
-        'help': _lt('Belgian national identification number.'),
-        'placeholder': '12.34.55-555.6',
-        'countries': ['BE'],
-    },
-    'BE_EN': {
-        'sequence': 10,
-        'scheme': '0208',
-        'label': _lt('BCE/KBO'),
-        'help': _lt('Belgian Crossroads Bank for Enterprises number.'),
-        'placeholder': '0477472701',
-        'category': 'EN',
-        'validation_function': be_vat.validate,
-        'examples': ['0477472701', '1477472701'],
-        'countries': ['BE'],
     },
     'BE_VAT': {
         'scheme': '9925',
@@ -142,24 +105,6 @@ IDENTIFIERS_METADATA = {
         'help': _lt('Brazilian company identification number. 14 digits.'),
         'category': 'TIN',
         'countries': ['BR'],
-    },
-    'BR_CN': {  # CPF
-        'sequence': 10,
-        'label': _lt('CPF'),
-        'placeholder': _lt('390.533.447-05'),
-        'help': _lt('Brazilian individual identification number.'),
-        'validation_function': br_cn.validate,
-        'countries': ['BR'],
-    },
-    'CH_EN': {
-        'sequence': 10,
-        'scheme': '0183',
-        'label': _lt('UIDB'),
-        'help': _lt('Swiss company identification number (UIDB).'),
-        'placeholder': 'CHE-100.155.212',
-        'category': 'EN',
-        'validation_function': ch_uid.validate,
-        'countries': ['CH'],
     },
     'CH_VAT': {
         'scheme': '9927',
@@ -194,51 +139,11 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['CZ'],
     },
-    'DE_GEBA': {
-        'sequence': 10,
-        'scheme': '0246',
-        'label': _lt('GEBA'),
-        'help': _lt('German Electronic Business Address.'),
-        'placeholder': '',
-        'countries': ['DE'],
-    },
-    'DE_LTW': {
-        # EDI specific to invoice to government
-        'sequence': 200,
-        'scheme': '0204',
-        'label': _lt('Leitweg-ID'),
-        'help': _lt('Routing ID for invoicing German public authorities.'),
-        'placeholder': '991-03730-19',
-        # 'validation_function': de_leitweg.validate,  FIXME should upgrade stdnum to 2.1
-        'countries': ['DE'],
-    },
     'DE_VAT': {
         'scheme': '9930',
         'placeholder': _lt('DE123456788 or 12/345/67890'),
         'category': 'VAT',
         'countries': ['DE'],
-    },
-    'DK_CVR': {
-        # All companies have a CVR number, prefixed or not with "DK".
-        # Refers to the legal entity.
-        'sequence': 10,
-        'scheme': '0184',
-        'label': _lt('CVR'),
-        'help': _lt('Danish Central Business Register number.'),
-        'placeholder': '58403288',
-        'category': 'EN',
-        'validation_function': dk_cvr.validate,
-        'countries': ['DK'],
-    },
-    'DK_SE': {
-        # A company might have multiple SE number for each department, prefixed or not with "DK".
-        # Can be used in a VAT context if prefixed with "DK".
-        # Refers to the tax entity.
-        'sequence': 20,
-        'scheme': '0198',
-        'help': _lt('Danish tax entity number (SE-nummer).'),
-        'label': _lt('SE'),
-        'countries': ['DK'],
     },
     'DK_VAT': {
         # Same number as the CVR, but always prefixed.
@@ -256,16 +161,6 @@ IDENTIFIERS_METADATA = {
         'category': 'TIN',
         'countries': ['EC'],
     },
-    'EE_EN': {
-        'sequence': 10,
-        'scheme': '0191',
-        'label': _lt('Registrikood'),
-        'help': _lt('Estonian business registry code.'),
-        'placeholder': '12345678',
-        'category': 'EN',
-        'validation_function': ee_en.validate,
-        'countries': ['EE'],
-    },
     'EE_VAT': {  # KMKR
         'scheme': '9931',
         'placeholder': 'EE123456780',
@@ -278,69 +173,23 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['ES'],
     },
-    'FI_EN': {
-        'sequence': 10,
-        'scheme': '0216',
-        'label': _lt('Business ID'),
-        'help': _lt('Business ID (Y-tunnus).'),
-        'placeholder': '8763054-9',
-        'category': 'EN',
-        'validation_function': fi_en.validate,
-        'countries': ['FI', 'AX'],
-    },
     'FI_VAT': {
         'scheme': '0213',
         'placeholder': 'FI12345671',
         'category': 'VAT',
-        'countries': ['FI'],
-    },
-    'FR_CN': {
-        'sequence': 200,
-        'scheme': '0240',
-        'label': _lt('France Register of legal persons'),
-        'help': _lt('French national identification number (NIR).'),
-        'placeholder': '295109912611193',
-        'validation_function': fr_cn.validate,
-        'countries': FR_AND_DOM_TOM,
-    },
-    'FR_CTC': {
-        # EDI specific - French PDP/AP
-        'sequence': 30,
-        'scheme': '0225',
-        'label': _lt('France FRCTC Electronic Address'),
-        'help': _lt('Electronic address for French e-invoicing platforms (PDP/PPF).'),
-        'countries': FR_AND_DOM_TOM,
-    },
-    'FR_SIREN': {
-        'sequence': 20,
-        'scheme': '0002',
-        'label': _lt('SIREN'),
-        'help': _lt('French 9-digit business identification number.'),
-        'placeholder': '552008443',
-        'category': 'EN',
-        'validation_function': fr_siren.validate,
-        'countries': FR_AND_DOM_TOM,
-    },
-    'FR_SIRET': {
-        'sequence': 10,
-        'scheme': '0009',
-        'label': _lt('SIRET'),
-        'help': _lt('French 14-digit establishment identification number (SIREN + NIC).'),
-        'placeholder': '33417522101010',
-        'category': 'EN',
-        'validation_function': fr_siret.validate,
-        'countries': FR_AND_DOM_TOM,
+        'countries': ['FI', 'AX'],
     },
     'FR_VAT': {
         'scheme': '9957',
         'placeholder': 'FR23334175221',
         'category': 'VAT',
-        'countries': FR_AND_DOM_TOM,
+        'countries': FR_AND_OVERSEAS_TERRITORIES,
     },
     'GB_VAT': {
         'scheme': '9932',
         'placeholder': _lt('GB123456782 or XI123456782'),
         'category': 'VAT',
+        'validation_function': gb_vat.validate,
         'countries': ['GB'],
     },
     'GR_VAT': {
@@ -354,46 +203,22 @@ IDENTIFIERS_METADATA = {
         'category': 'TIN',
         'countries': ['GT'],
     },
-    'HR_EN': {
-        **GLN_SHARED_VALS,
-        'sequence': 10,
-        'label': _lt('Company Registry'),
-        'help': _lt('Croatian company registry number.'),
-        'category': 'EN',
-        'countries': ['HR'],
-    },
     'HR_VAT': {
         'scheme': '9934',
         'placeholder': 'HR01234567896',
         'category': 'VAT',
         'countries': ['HR'],
     },
-    'HU_EN': {
-        **GLN_SHARED_VALS,
-        'sequence': 10,
-        'label': _lt('Company Registry'),
-        'help': _lt('Hungarian company registry number.'),
-        'placeholder': _lt('12345678-1-11 or 8071592153'),
-        'category': 'EN',
-        'countries': ['HU'],
-    },
-    'HU_VAT': {  # That's the prefixed with HU VAT - the "EU" version
-        'scheme': '9910',
-        'placeholder': 'HU12345676',
-        'category': 'VAT',
+    'HU_TIN': {  # Local Tax ID; the EU VAT is in additional_identifiers
+        'sequence': 20,
+        'label': _lt('Hungarian Tax ID'),
+        'placeholder': _lt('12345678-1-11'),
+        'category': 'TIN',
         'countries': ['HU'],
     },
     'ID_TIN': {
         'placeholder': '1234567890123456',
         'category': 'TIN',
-        'countries': ['ID'],
-    },
-    'ID_TKU': {
-        'sequence': 12,
-        'label': _lt('TKU'),
-        'help': _lt('Branch Number of your company, leave empty for headquarters.'),
-        'placeholder': '000000',
-        'category': 'EN',
         'countries': ['ID'],
     },
     'IE_VAT': {
@@ -418,23 +243,12 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['IS'],
     },
-    # Note: 'IT_CODICE' skipped for now, will need a refactor in itself.
     'IT_VAT': {
         'scheme': '0211',
         'label': _lt('IVA'),
         'placeholder': 'IT12345670017',
         'category': 'VAT',
         'countries': ['IT'],
-    },
-    'JP_EN': {
-        'sequence': 10,
-        'scheme': '0188',
-        'label': _lt('SST'),
-        'help': _lt('Japanese corporate number (Specified Subject to Tax).'),
-        'placeholder': '7000012050002',
-        'category': 'EN',
-        'validation_function': jp_en.validate,
-        'countries': ['JP'],
     },
     'JP_TIN': {
         'scheme': '0221',
@@ -448,27 +262,10 @@ IDENTIFIERS_METADATA = {
         'category': 'TIN',
         'countries': ['KR'],
     },
-    'LEI': {
-        'sequence': 100,
-        'scheme': '0199',
-        'label': _lt('LEI'),
-        'help': _lt('Legal Entity Identifier'),
-        'placeholder': '213800KUD8LAJWSQ9D15',
-        'validation_function': lei.validate,
-        'countries': SEPA_COUNTRIES,
-    },
     'LI_VAT': {
         'scheme': '9936',
         'category': 'VAT',
         'countries': ['LI'],
-    },
-    'LT_JAK': {
-        'sequence': 10,
-        'scheme': '0200',
-        'label': _lt('Company registry'),
-        'help': _lt('Lithuanian legal entity code (JAK).'),
-        'category': 'EN',
-        'countries': ['LT'],
     },
     'LT_VAT': {
         'scheme': '9937',
@@ -482,37 +279,11 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['LU'],
     },
-    'LU_EN': {
-        'label': _lt('Company registry'),
-        'help': _lt('Luxembourg business registry number.'),
-        'placeholder': '12345613',
-        'category': 'EN',
-        'countries': ['LU'],
-    },
-    'LV_EN': {
-        'sequence': 10,
-        'scheme': '0218',
-        'label': _lt('Company registry'),
-        'help': _lt('Latvian unified registration number.'),
-        'placeholder': '40003521600',
-        'category': 'EN',
-        'validation_function': lv_en.validate,
-        'countries': ['LV'],
-    },
     'LV_VAT': {
         'scheme': '9939',
         'placeholder': 'LV41234567891',
         'category': 'VAT',
         'countries': ['LV'],
-    },
-    'MA_ICE': {
-        'sequence': 10,
-        'label': _lt('ICE'),
-        'help': _lt('Moroccan joint business identifier (Identifiant Commun de l\'Entreprise).'),
-        'placeholder': '001561191000066',
-        'category': 'EN',
-        'validation_function': ma_ice.validate,
-        'countries': ['MA'],
     },
     'MA_TIN': {
         'placeholder': '12345678',
@@ -548,38 +319,10 @@ IDENTIFIERS_METADATA = {
         'category': 'TIN',
         'countries': ['MX'],
     },
-    'MY_EN': {
-        'sequence': 10,
-        'scheme': '0230',
-        'label': _lt('Company registry'),
-        'help': _lt('Malaysian company registration number.'),
-        'category': 'EN',
-        'countries': ['MY'],
-    },
     'NG_VAT': {
         'scheme': '0244',
         'category': 'VAT',
         'countries': ['NG'],
-    },
-    'NL_KVK': {
-        'sequence': 10,
-        'scheme': '0106',
-        'help': _lt('Dutch Chamber of Commerce registration number.'),
-        'label': _lt('KVK'),
-        'placeholder': '12345678',
-        'category': 'EN',
-        'validation_function': nl_kvk_validate,
-        'countries': ['NL'],
-    },
-    'NL_OIN': {
-        'sequence': 20,
-        'scheme': '0190',
-        'help': _lt('Dutch government Organisation Identification Number.'),
-        'label': _lt('OIN'),
-        'placeholder': '00000003123456780000',
-        'category': 'EN',
-        'validation_function': nl_oin_validate,
-        'countries': ['NL'],
     },
     'NL_VAT': {
         'scheme': '9944',
@@ -587,40 +330,15 @@ IDENTIFIERS_METADATA = {
         'category': 'VAT',
         'countries': ['NL'],
     },
-    'NO_EN': {
-        'sequence': 10,
-        'scheme': '0192',
-        'label': _lt('Brønnøysund nr'),
-        'help': _lt('Norwegian Register of Legal Entities (Brønnøysund Register Center)'),
-        'placeholder': '974 760 673',
-        'category': 'EN',
-        'validation_function': no_en.validate,
-        'countries': ['NO'],
-    },
     'NO_VAT': {
         'placeholder': 'NO123456785',
         'category': 'VAT',
         'countries': ['NO'],
     },
-    'NZ_EN': {
-        **GLN_SHARED_VALS,
-        'sequence': 10,
-        'label': _lt('NZBN'),
-        'help': _lt('New Zealand Business Number.'),
-        'category': 'EN',
-        'countries': ['NZ'],
-    },
     'NZ_GST': {
         'placeholder': _lt('49-098-576 or 49098576'),
         'category': 'GST',
         'countries': ['NZ'],
-    },
-    'PE_CUI': {  # CUI <-> RUT : to_ruc/to_dni
-        'sequence': 10,
-        'label': _lt('Company registry'),
-        'help': _lt('Peruvian unique taxpayer registry number (RUC).'),
-        'placeholder': '101174102',
-        'countries': ['PE'],
     },
     'PE_RUC': {
         'placeholder': _lt('10XXXXXXXXY or 20XXXXXXXXY or 15XXXXXXXXY or 16XXXXXXXXY or 17XXXXXXXXY'),
@@ -666,119 +384,11 @@ IDENTIFIERS_METADATA = {
         'category': 'GST',
         'countries': ['SA'],
     },
-    'SA_TIN': {
-        'placeholder': _lt('3002707692 [Tax identification number]'),
-        'help': _lt('Saudi Arabia Tax Identification Number'),
-        'label': _lt('Tax Identification Number'),
-        'category': '',
-        'countries': ['SA'],
-        'sequence': 10,
-    },
-    'SA_CRN': {
-        'placeholder': _lt('1010123456'),
-        'help': _lt('Saudi Arabia Commercial Registration Number'),
-        'label': _lt('Commercial Registration Number'),
-        'category': '',
-        'countries': ['SA'],
-        'sequence': 11,
-    },
-    'SA_MOM': {
-        'placeholder': _lt('MOMRAH License Number'),
-        'help': _lt('Saudi Arabia MOMRAH License Number'),
-        'label': _lt('MOMRAH License'),
-        'category': '',
-        'countries': ['SA'],
-        'sequence': 12,
-    },
-    'SA_MLS': {
-        'placeholder': _lt('MHRSD License Number'),
-        'help': _lt('Saudi Arabia MHRSD License Number'),
-        'label': _lt('MHRSD License'),
-        'category': '',
-        'countries': ['SA'],
-        'sequence': 13,
-    },
-    'SA_700': {
-        'placeholder': _lt('700 123 4567'),
-        'help': _lt('Saudi Arabia 700 Number'),
-        'label': _lt('700 Number'),
-        'category': '',
-        'countries': ['SA'],
-        'sequence': 14,
-    },
-    'SA_SAG': {
-        'placeholder': _lt('MISA License Number'),
-        'help': _lt('Saudi Arabia MISA License Number'),
-        'label': _lt('MISA License'),
-        'category': '',
-        'countries': ['SA'],
-        'sequence': 15,
-    },
-    'SA_NAT': {
-        'placeholder': _lt('1099123456'),
-        'help': _lt('Saudi Arabia National ID Number'),
-        'label': _lt('National ID'),
-        'category': '',
-        'countries': ['SA'],
-        'sequence': 16,
-    },
-    'SA_GCC': {
-        'placeholder': _lt('GCC ID Number'),
-        'help': _lt('Saudi Arabia GCC ID Number'),
-        'label': _lt('GCC ID'),
-        'category': '',
-        'countries': ['SA'],
-        'sequence': 17,
-    },
-    'SA_IQA': {
-        'placeholder': _lt('Iqama ID Number'),
-        'help': _lt('Saudi Arabia Iqama ID Number'),
-        'label': _lt('Iqama Number'),
-        'category': '',
-        'countries': ['SA'],
-        'sequence': 18,
-    },
-    'SA_PAS': {
-        'placeholder': _lt('A00012345'),
-        'help': _lt('Saudi Arabia Passport ID Number'),
-        'label': _lt('Passport ID'),
-        'category': '',
-        'countries': ['SA'],
-        'sequence': 19,
-    },
-    'SA_OTH': {
-        'placeholder': _lt('Other ID Number'),
-        'help': _lt('Saudi Arabia Other ID Number'),
-        'label': _lt('Other ID'),
-        'category': '',
-        'countries': ['SA'],
-        'sequence': 20,
-    },
-    'SE_EN': {
-        'sequence': 10,
-        'scheme': '0007',
-        'label': _lt('Company registry'),
-        'help': _lt('Swedish organization number (Organisationsnummer).'),
-        'placeholder': '1234567897',
-        'category': 'EN',
-        'validation_function': se_en.validate,
-        'countries': ['SE'],
-    },
     'SE_VAT': {
         'scheme': '9955',
         'placeholder': 'SE123456789701',
         'category': 'VAT',
         'countries': ['SE'],
-    },
-    'SG_UEN': {
-        'sequence': 10,
-        'scheme': '0195',
-        'label': _lt('UEN'),
-        'help': _lt('Singapore Unique Entity Number.'),
-        'placeholder': '00192200M',
-        'category': 'EN',
-        'validation_function': sg_en.validate,
-        'countries': ['SG'],
     },
     'SG_GST': {
         # Note: For most companies registered after 2009, the GST Registration Number is identical to their UEN.
@@ -792,14 +402,6 @@ IDENTIFIERS_METADATA = {
         'placeholder': 'SI12345679',
         'category': 'VAT',
         'countries': ['SI'],
-    },
-    'SK_EN': {
-        'sequence': 10,
-        'scheme': '0245',
-        'label': _lt('Company registry'),
-        'help': _lt('Slovak company identification number (IČO).'),
-        'category': 'EN',
-        'countries': ['SK'],
     },
     'SK_VAT': {
         'scheme': '9950',
@@ -816,15 +418,6 @@ IDENTIFIERS_METADATA = {
     'TH_VAT': {
         'placeholder': '1234545678781',
         'category': 'VAT',
-        'countries': ['TH'],
-    },
-    'TH_BRANCH_CODE': {
-        'sequence': 20,
-        'label': _lt('Branch Code'),
-        'help': _lt('The 5-digit branch code as registered with the Revenue Department. Leave empty for Head Office.'),
-        'placeholder': '00000',
-        'category': 'EN',
-        'validation_function': th_branch_code_validate,
         'countries': ['TH'],
     },
     'TR_VAT': {
@@ -864,6 +457,506 @@ IDENTIFIERS_METADATA = {
         'category': 'TIN',
         'countries': ['XI'],
     },
+}
+
+ADDITIONAL_IDENTIFIERS_METADATA = {
+    'AT_EN': {
+        'sequence': 10,
+        'scheme': '9915',
+        'label': _lt('Company ID'),
+        'help': _lt('Austrian company ID number (UID).'),
+        'category': 'EN',
+        'validation_function': at_en.validate,
+        'countries': ['AT'],
+    },
+    'AU_ACN': {
+        'sequence': 10,
+        'label': _lt('ACN'),
+        'help': _lt('Australian Company Number.'),
+        'placeholder': '004085616',
+        'category': 'EN',
+        'validation_function': au_acn.validate,
+        'countries': ['AU'],
+    },
+    'BE_CN': {
+        'sequence': 100,
+        'label': _lt('Citizen Identification'),
+        'help': _lt('Belgian national identification number.'),
+        'placeholder': '12.34.55-555.6',
+        'category': 'CN',
+        'countries': ['BE'],
+    },
+    'BE_EN': {
+        'sequence': 10,
+        'scheme': '0208',
+        'label': _lt('BCE/KBO'),
+        'help': _lt('Belgian Crossroads Bank for Enterprises number.'),
+        'placeholder': '0477472701',
+        'category': 'EN',
+        'validation_function': be_vat.validate,
+        'examples': ['0477472701', '1477472701'],
+        'countries': ['BE'],
+    },
+    'BR_CN': {  # CPF
+        'sequence': 10,
+        'label': _lt('CPF'),
+        'placeholder': _lt('390.533.447-05'),
+        'help': _lt('Brazilian individual identification number.'),
+        'validation_function': br_cn.validate,
+        'category': 'CN',
+        'countries': ['BR'],
+    },
+    'CH_EN': {
+        'sequence': 10,
+        'scheme': '0183',
+        'label': _lt('UIDB'),
+        'help': _lt('Swiss company identification number (UIDB).'),
+        'placeholder': 'CHE-100.155.212',
+        'category': 'EN',
+        'validation_function': ch_uid.validate,
+        'countries': ['CH'],
+    },
+    'CZ_EN': {
+        'sequence': 10,
+        'label': _lt('IČO'),
+        'help': _lt('Czech business identification number (IČO).'),
+        'placeholder': '12345678',
+        'category': 'EN',
+        'countries': ['CZ'],
+    },
+    'DE_GEBA': {
+        'sequence': 10,
+        'scheme': '0246',
+        'label': _lt('GEBA'),
+        'help': _lt('German Electronic Business Address.'),
+        'countries': ['DE'],
+    },
+    'DE_HRB': {
+        'sequence': 20,
+        'label': _lt('HRB Nr'),
+        'help': _lt('German Commercial Register (Handelsregister) number.'),
+        'placeholder': '0123456789',
+        'category': 'EN',
+        'countries': ['DE'],
+    },
+    'DE_LTW': {
+        # EDI specific to invoice to government
+        'sequence': 200,
+        'scheme': '0204',
+        'label': _lt('Leitweg-ID'),
+        'help': _lt('Routing ID for invoicing German public authorities.'),
+        'placeholder': '991-03730-19',
+        'display_optional': 'hide',
+        # 'validation_function': de_leitweg.validate,  FIXME should upgrade stdnum to 2.1
+        'countries': ['DE'],
+    },
+    'DK_CVR': {
+        # All companies have a CVR number, prefixed or not with "DK".
+        # Refers to the legal entity.
+        'sequence': 10,
+        'scheme': '0184',
+        'label': _lt('CVR'),
+        'help': _lt('Danish Central Business Register number.'),
+        'placeholder': '58403288',
+        'category': 'EN',
+        'validation_function': dk_cvr.validate,
+        'countries': ['DK'],
+    },
+    'DK_SE': {
+        # A company might have multiple SE number for each department, prefixed or not with "DK".
+        # Can be used in a VAT context if prefixed with "DK".
+        # Refers to the tax entity.
+        'sequence': 20,
+        'scheme': '0198',
+        'help': _lt('Danish tax entity number (SE-nummer).'),
+        'label': _lt('SE'),
+        'countries': ['DK'],
+    },
+    'EE_EN': {
+        'sequence': 10,
+        'scheme': '0191',
+        'label': _lt('Registrikood'),
+        'help': _lt('Estonian business registry code.'),
+        'placeholder': '12345678',
+        'category': 'EN',
+        'validation_function': ee_en.validate,
+        'countries': ['EE'],
+    },
+    'ES_EN': {
+        'label': _lt('Company ID'),
+        'category': 'EN',
+        'countries': ['ES'],
+    },
+    'FI_EN': {
+        'sequence': 10,
+        'scheme': '0216',
+        'label': _lt('Business ID'),
+        'help': _lt('Business ID (Y-tunnus).'),
+        'placeholder': '8763054-9',
+        'category': 'EN',
+        'validation_function': fi_en.validate,
+        'countries': ['FI', 'AX'],
+    },
+    'FR_CN': {
+        'sequence': 200,
+        'scheme': '0240',
+        'label': _lt('France Register of legal persons'),
+        'help': _lt('French national identification number (NIR).'),
+        'placeholder': '295109912611193',
+        'display_optional': 'hide',
+        'validation_function': fr_cn.validate,
+        'category': 'CN',
+        'countries': FR_AND_OVERSEAS_TERRITORIES,
+    },
+    'FR_CTC': {
+        # EDI specific - French PDP/AP
+        'sequence': 30,
+        'scheme': '0225',
+        'label': _lt('France FRCTC Electronic Address'),
+        'help': _lt('Electronic address for French e-invoicing platforms (PDP/PPF).'),
+        'countries': FR_AND_OVERSEAS_TERRITORIES,
+    },
+    'FR_SIREN': {
+        'sequence': 20,
+        'scheme': '0002',
+        'label': _lt('SIREN'),
+        'help': _lt('French 9-digit business identification number.'),
+        'placeholder': '552008443',
+        'category': 'EN',
+        'validation_function': fr_siren.validate,
+        'countries': FR_AND_OVERSEAS_TERRITORIES,
+    },
+    'FR_SIRET': {
+        'sequence': 10,
+        'scheme': '0009',
+        'label': _lt('SIRET'),
+        'help': _lt('French 14-digit establishment identification number (SIREN + NIC).'),
+        'placeholder': '33417522101010',
+        'category': 'EN',
+        'validation_function': fr_siret.validate,
+        'countries': FR_AND_OVERSEAS_TERRITORIES,
+    },
+    'HK_BRN': {
+        'label': _lt('BRN'),
+        'help': _lt('Business Registration Number.'),
+        'placeholder': _lt('12345678'),
+        'category': 'EN',
+        'countries': ['HK'],
+    },
+    'HR_EN': {
+        **GLN_SHARED_VALS,
+        'sequence': 10,
+        'label': _lt('Company ID'),
+        'help': _lt('Croatian company ID number.'),
+        'category': 'EN',
+        'countries': ['HR'],
+    },
+    'HU_EN': {
+        'sequence': 30,
+        'label': _lt('Company ID'),
+        'help': _lt('Hungarian company ID number.'),
+        'placeholder': _lt('80-71-592153'),
+        'category': 'EN',
+        'countries': ['HU'],
+    },
+    'HU_VAT': {  # The "EU" prefixed VAT (ANUM), deduced from HU_TIN
+        'sequence': 10,
+        'scheme': '9910',
+        'placeholder': 'HU12345676',
+        'category': 'VAT',
+        'countries': ['HU'],
+    },
+    'ID_TKU': {
+        'sequence': 12,
+        'label': _lt('TKU'),
+        'help': _lt('Branch Number of your company, leave empty for headquarters.'),
+        'placeholder': '000000',
+        'category': 'EN',
+        'countries': ['ID'],
+        'synced': False,
+    },
+    'IE_PPSN': {
+        'label': _lt('PPSN'),
+        'help': _lt('Ireland Personal Public Service Number.'),
+        'placeholder': '6433435OA',
+        'category': 'CN',
+        'validation_function': ie_ppsn.validate,
+        'countries': ['IE'],
+    },
+    # Note: 'IT_CODICE' skipped for now, will need a refactor in itself.
+    'JP_EN': {
+        'sequence': 10,
+        'scheme': '0188',
+        'label': _lt('SST'),
+        'help': _lt('Japanese corporate number (Specified Subject to Tax).'),
+        'placeholder': '7000012050002',
+        'category': 'EN',
+        'validation_function': jp_en.validate,
+        'countries': ['JP'],
+    },
+    'KE_EN': {
+        'label': _lt('Company ID'),
+        'category': 'EN',
+        'countries': ['KE'],
+    },
+    'LEI': {
+        'sequence': 100,
+        'scheme': '0199',
+        'label': _lt('LEI'),
+        'help': _lt('Legal Entity Identifier'),
+        'placeholder': '213800KUD8LAJWSQ9D15',
+        'validation_function': lei.validate,
+        'countries': SEPA_COUNTRIES,
+    },
+    'LT_JAK': {
+        'sequence': 10,
+        'scheme': '0200',
+        'label': _lt('Company ID'),
+        'help': _lt('Lithuanian legal entity code (JAK).'),
+        'category': 'EN',
+        'countries': ['LT'],
+    },
+    'LU_EN': {  # RCS
+        'sequence': 10,
+        'label': _lt('Company ID'),
+        'help': _lt('Luxembourg business registry number.'),
+        'placeholder': 'B123456',
+        'category': 'EN',
+        'countries': ['LU'],
+    },
+    'LV_EN': {
+        'sequence': 10,
+        'scheme': '0218',
+        'label': _lt('Company ID'),
+        'help': _lt('Latvian unified registration number.'),
+        'placeholder': '40003521600',
+        'category': 'EN',
+        'validation_function': lv_en.validate,
+        'countries': ['LV'],
+    },
+    'MA_ICE': {
+        'sequence': 10,
+        'label': _lt('ICE'),
+        'help': _lt('Moroccan joint business identifier (Identifiant Commun de l\'Entreprise).'),
+        'placeholder': '001561191000066',
+        'category': 'EN',
+        'validation_function': ma_ice.validate,
+        'countries': ['MA'],
+    },
+    'MU_BRN': {
+        'sequence': 10,
+        'label': _lt('BRN'),
+        'help': _lt('Mauritian Business Registration Number.'),
+        'category': 'EN',
+        'countries': ['MU'],
+    },
+    'MY_EN': {
+        'sequence': 10,
+        'scheme': '0230',
+        'label': _lt('Company ID'),
+        'help': _lt('Malaysian company registration number.'),
+        'category': 'EN',
+        'countries': ['MY'],
+    },
+    'NG_EN': {
+        'label': _lt('Company ID'),
+        'placeholder': _lt('RC123456'),
+        'category': 'EN',
+        'countries': ['NG'],
+    },
+    'NL_KVK': {
+        'sequence': 10,
+        'scheme': '0106',
+        'help': _lt('Dutch Chamber of Commerce registration number.'),
+        'label': _lt('KVK'),
+        'placeholder': '12345678',
+        'category': 'EN',
+        'validation_function': nl_kvk_validate,
+        'countries': ['NL'],
+    },
+    'NL_OIN': {
+        'sequence': 20,
+        'scheme': '0190',
+        'help': _lt('Dutch government Organisation Identification Number.'),
+        'label': _lt('OIN'),
+        'placeholder': '00000003123456780000',
+        'category': 'EN',
+        'validation_function': nl_oin_validate,
+        'countries': ['NL'],
+    },
+    'NO_EN': {
+        'sequence': 10,
+        'scheme': '0192',
+        'label': _lt('Brønnøysund nr'),
+        'help': _lt('Norwegian Register of Legal Entities (Brønnøysund Register Center)'),
+        'placeholder': '974 760 673',
+        'category': 'EN',
+        'validation_function': no_en.validate,
+        'countries': ['NO'],
+    },
+    'NZ_EN': {
+        **GLN_SHARED_VALS,
+        'sequence': 10,
+        'scheme': '0088',
+        'label': _lt('NZBN'),
+        'help': _lt('New Zealand Business Number.'),
+        'category': 'EN',
+        'countries': ['NZ'],
+    },
+    'PE_CUI': {  # CUI <-> RUT : to_ruc/to_dni
+        'sequence': 10,
+        'label': _lt('Company ID'),
+        'help': _lt('Peruvian unique taxpayer registry number (RUC).'),
+        'placeholder': '101174102',
+        'countries': ['PE'],
+    },
+    'PT_EN': {
+        'label': _lt('Company ID'),
+        'placeholder': _lt('123456'),
+        'category': 'EN',
+        'countries': ['PT'],
+    },
+    'RO_EN': {  # Same as VAT without country prefix. Also called CUI or CIF.
+        'label': _lt('Company ID'),
+        'placeholder': _lt('1234567897'),
+        'category': 'EN',
+        'validation_function': ro_cui.validate,
+        'countries': ['RO'],
+    },
+    'RS_EN': {
+        'label': _lt('Company ID'),
+        'category': 'EN',
+        'countries': ['RS'],
+    },
+    'SA_CRN': {
+        'placeholder': _lt('1010123456'),
+        'help': _lt('Saudi Arabia Commercial Registration Number'),
+        'label': _lt('Commercial Registration Number'),
+        'category': 'EN',
+        'countries': ['SA'],
+        'sequence': 11,
+    },
+    'SA_MOM': {
+        'placeholder': _lt('MOMRAH License Number'),
+        'help': _lt('Saudi Arabia MOMRAH License Number'),
+        'label': _lt('MOMRAH License'),
+        'countries': ['SA'],
+        'sequence': 12,
+    },
+    'SA_MLS': {
+        'placeholder': _lt('MHRSD License Number'),
+        'help': _lt('Saudi Arabia MHRSD License Number'),
+        'label': _lt('MHRSD License'),
+        'countries': ['SA'],
+        'sequence': 13,
+    },
+    'SA_700': {
+        'placeholder': _lt('700 123 4567'),
+        'help': _lt('Saudi Arabia 700 Number'),
+        'label': _lt('700 Number'),
+        'countries': ['SA'],
+        'sequence': 14,
+    },
+    'SA_SAG': {
+        'placeholder': _lt('MISA License Number'),
+        'help': _lt('Saudi Arabia MISA License Number'),
+        'label': _lt('MISA License'),
+        'countries': ['SA'],
+        'sequence': 15,
+    },
+    'SA_NAT': {
+        'placeholder': _lt('1099123456'),
+        'help': _lt('Saudi Arabia National ID Number'),
+        'label': _lt('National ID'),
+        'countries': ['SA'],
+        'sequence': 16,
+    },
+    'SA_GCC': {
+        'placeholder': _lt('GCC ID Number'),
+        'help': _lt('Saudi Arabia GCC ID Number'),
+        'label': _lt('GCC ID'),
+        'countries': ['SA'],
+        'sequence': 17,
+    },
+    'SA_IQA': {
+        'placeholder': _lt('Iqama ID Number'),
+        'help': _lt('Saudi Arabia Iqama ID Number'),
+        'label': _lt('Iqama Number'),
+        'countries': ['SA'],
+        'sequence': 18,
+    },
+    'SA_PAS': {
+        'placeholder': _lt('A00012345'),
+        'help': _lt('Saudi Arabia Passport ID Number'),
+        'label': _lt('Passport ID'),
+        'countries': ['SA'],
+        'sequence': 19,
+    },
+    'SA_OTH': {
+        'placeholder': _lt('Other ID Number'),
+        'help': _lt('Saudi Arabia Other ID Number'),
+        'label': _lt('Other ID'),
+        'countries': ['SA'],
+        'sequence': 20,
+    },
+    'SA_TIN': {
+        'sequence': 10,
+        'placeholder': _lt('3002707692 [Tax identification number]'),
+        'category': 'TIN',
+        'help': _lt('Saudi Arabia Tax Identification Number'),
+        'label': _lt('Tax Identification Number'),
+        'countries': ['SA'],
+    },
+    'SE_EN': {
+        'sequence': 10,
+        'scheme': '0007',
+        'label': _lt('Company ID'),
+        'help': _lt('Swedish organization number (Organisationsnummer).'),
+        'placeholder': '1234567897',
+        'category': 'EN',
+        'validation_function': se_en.validate,
+        'format': se_en.format,
+        'countries': ['SE'],
+    },
+    'SG_UEN': {
+        'sequence': 10,
+        'scheme': '0195',
+        'label': _lt('UEN'),
+        'help': _lt('Singapore Unique Entity Number.'),
+        'placeholder': '00192200M',
+        'category': 'EN',
+        'validation_function': sg_en.validate,
+        'countries': ['SG'],
+    },
+    'SK_EN': {
+        'sequence': 10,
+        'scheme': '0245',
+        'label': _lt('Company ID'),
+        'help': _lt('Slovak company identification number (IČO).'),
+        'category': 'EN',
+        'countries': ['SK'],
+    },
+    'TH_BRANCH_CODE': {
+        'sequence': 20,
+        'label': _lt('Branch Code'),
+        'help': _lt('The 5-digit branch code as registered with the Revenue Department. Leave empty for Head Office.'),
+        'placeholder': '00000',
+        'category': 'EN',
+        'validation_function': th_branch_code_validate,
+        'countries': ['TH'],
+    },
+    'TR_EN': {
+        'label': _lt('Company ID'),
+        'category': 'EN',
+        'countries': ['TR'],
+    },
+    'UZ_EN': {
+        'sequence': 20,
+        'label': _lt('VAT Registry (VAT ID)'),
+        'placeholder': _lt("402118559023"),
+        'category': 'EN',
+        'countries': ['UZ'],
+    },
     # Keep international identifiers at the end of the dict
     'DUNS': {
         'sequence': 100,
@@ -878,61 +971,38 @@ IDENTIFIERS_METADATA = {
         'sequence': 200,
         'scheme': '0088',
         'label': _lt('EAN/GLN'),
+        'display_optional': 'hide',
         'help': _lt('Global Location Number, used to identify parties and locations.'),
         'countries': False,
     },
-    'GS1': {
-        'sequence': 200,
-        'scheme': '0209',
-        'label': _lt('GS1 identification keys'),
-        'help': _lt('GS1 identification keys for supply chain management.'),
+    'OTHER': {  # default non-structured identifier
+        'sequence': 1000,
+        'label': _lt('Company ID'),
+        'category': 'EN',
+        'help': _lt('Company identification number'),
         'countries': False,
-    },
-    'IBAN': {
-        # EDI specific don't mix up with account_number
-        'sequence': 200,
-        'scheme': '9918',
-        'label': _lt('IBAN'),
-        'help': _lt('International Bank Account Number, used as an EDI identifier.'),
-        'countries': False,
-    },
-}
-
-TIN_METADATA = {
-    key: metadata for key, metadata
-    in IDENTIFIERS_METADATA.items()
-    if metadata.get('category') in TIN_CATEGORIES
-}
-
-ADDITIONAL_IDENTIFIERS_METADATA = {
-    key: metadata for key, metadata
-    in IDENTIFIERS_METADATA.items()
-    if metadata.get('category') not in TIN_CATEGORIES
-}
-
-ISO_IDENTIFIERS_METADATA = {
-    metadata.get('scheme'): {'key': key, **metadata}
-    for key, metadata in IDENTIFIERS_METADATA.items()
-    if metadata.get('scheme')
+    }
 }
 
 
-def is_tin(identifier_type):
-    """ Whether the identifier is a Tax Identification Number (VAT/GST, ...). """
-    return identifier_type in TIN_METADATA
+ALL_IDENTIFIERS_METADATA = {
+    **TIN_METADATA,
+    **ADDITIONAL_IDENTIFIERS_METADATA,
+}
 
 
 def get_identifier_metadata(identifier_type):
     """Metadata dict for `identifier_type`."""
-    return IDENTIFIERS_METADATA.get(identifier_type) or {}
+    return ALL_IDENTIFIERS_METADATA.get(identifier_type) or {}
 
 
-def select_preferred_identifier(identifiers, filter_func=None, sort_key=None):
+def pick_preferred_identifier(identifiers, filter_func=None, sort_key=None):
     """ Pick the best identifier from a candidates dict.
 
     :param identifiers: dict {identifier_type: value} as from `_get_all_identifiers()`
     :param filter_func: optional (key, value, metadata) -> bool
     :param sort_key: optional (key, value, metadata) -> comparable
+    :return: dict `{'key': ..., 'value': ..., **metadata}` of the winner, or empty dict if no candidate.
     """
     candidates = []
     for key, value in identifiers.items():
@@ -941,10 +1011,11 @@ def select_preferred_identifier(identifiers, filter_func=None, sort_key=None):
             continue
         candidates.append((key, value, meta))
     if not candidates:
-        return (None, None)
+        return {}
     if sort_key:
         candidates.sort(key=lambda c: sort_key(*c))
-    return (candidates[0][0], candidates[0][1])
+    winner_key, winner_value, winner_meta = candidates[0]
+    return {'key': winner_key, 'value': winner_value, **winner_meta}
 
 
 def get_tin_metadata_of_country(country_code):
@@ -965,20 +1036,6 @@ def get_tin_placeholder_of_country(country_code):
     return get_tin_metadata_of_country(country_code).get('placeholder')
 
 
-def get_additional_identifiers_metadata_of_country(country_code, include_international=True, seq_min=0, seq_max=100):
-    """ Identifiers that should be offered for `country_code`, optionally narrowed by the
-    `sequence`.
-    """
-    return {
-        key: metadata
-        for key, metadata in ADDITIONAL_IDENTIFIERS_METADATA.items()
-        if seq_min <= metadata.get('sequence', 100) <= seq_max and (
-            country_code in (metadata.get('countries') or [])
-            or (include_international and not metadata.get('countries'))
-        )
-    }
-
-
 def get_identifier_label(identifier_type):
     """ Label for the identifier. """
     return get_identifier_metadata(identifier_type).get('label')
@@ -992,17 +1049,19 @@ def get_deduced_identifiers(key, value):
     if key == 'AT_VAT':
         deduced['AT_EN'] = get_non_prefixed_identifier('AT', value)
     if key == 'AU_ACN':
-        deduced['AU_ANB'] = au_acn.to_abn(value)
+        deduced['AU_ABN'] = au_acn.to_abn(value)
     if key == 'BE_VAT':
         deduced['BE_EN'] = get_non_prefixed_identifier('BE', value)
     if key == 'DK_VAT':
         deduced['DK_CVR'] = get_non_prefixed_identifier('DK', value)
     if key == 'FR_SIRET':
         deduced['FR_SIREN'] = fr_siret.to_siren(value)
+    if key == 'HU_TIN':
+        deduced['HU_VAT'] = get_prefixed_identifier('HU', value)[:10]  # "HU" + 8 digits
     if key == 'SG_GST':
         deduced['SG_UEN'] = value
-    if key == 'LU_VAT':
-        deduced['LU_EN'] = get_non_prefixed_identifier('LU', value)
+    if key == 'RO_VAT':
+        deduced['RO_EN'] = get_non_prefixed_identifier('RO', value)
     return deduced
 
 
@@ -1012,8 +1071,6 @@ def get_prefixed_identifier(country_code, value):
     """
     if value.startswith(country_code):
         return value  # keep idempotent
-    if country_code == 'HU':
-        return f'{country_code}{value[:8]}'
     return f'{country_code}{value}'
 
 
@@ -1029,6 +1086,15 @@ def is_identifier_void(identifier):
     if not identifier:
         return True
     return identifier in ('/', 'na', 'NA', 'N/A', 'not applicable')
+
+
+def format_identifier(identifier_type, value):
+    value = normalize_identifier(identifier_type, value)
+    if not value:
+        return None
+    if format_function := get_identifier_metadata(identifier_type).get('format'):
+        return format_function(value)
+    return value
 
 
 def normalize_identifier(identifier_type, value):
@@ -1050,7 +1116,10 @@ def validate_identifier(identifier_type, value):
     metadata = get_identifier_metadata(identifier_type)
     example = metadata.get('examples') or metadata.get('placeholder')
     function_validation = metadata.get('validation_function')
-    if not function_validation and metadata.get('category') == 'VAT':
+    # For VAT identifiers without a dedicated validator, fall back to eu_vat.validate
+    # only when the value looks like a prefixed EU VAT (starts with a 2-letter code).
+    supported_countries = eu_vat.MEMBER_STATES
+    if not function_validation and metadata.get('category') == 'VAT' and value[:2].lower() in supported_countries:
         function_validation = eu_vat.validate
     if function_validation:
         try:
@@ -1060,25 +1129,6 @@ def validate_identifier(identifier_type, value):
         else:
             return {'valid': True, 'value': value_normalized, 'example': example}
     return {'valid': True, 'value': value, 'example': example}
-
-
-def format_participant_identifier(identifier_type, value):
-    """ Format the identifier such as `eas_scheme:identifier`.
-    This format is used in many EDIs.
-    """
-    if eas := get_identifier_metadata(identifier_type).get('scheme'):
-        return f'{eas}:{value}'
-    return None
-
-
-def validate_participant_identifier(identifier):
-    """ Validate and normalize identifier formated `eas_scheme:identifier`. """
-    assert ':' in identifier
-    iso_scheme, _sep, value = identifier.partition(':')
-    identifier = ISO_IDENTIFIERS_METADATA[iso_scheme]
-    validation = validate_identifier(identifier['key'], value)
-    validation['value'] = f'{iso_scheme}:{validation['value']}'
-    return validation
 
 
 def validation_error_message(env, identifier_type, example=None):
