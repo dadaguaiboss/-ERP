@@ -557,7 +557,7 @@ test("[text composer] mention a channel thread", async () => {
         ".o-mail-Message a.o_channel_redirect:has(i.fa-comments-o):text('General > ThreadOne')"
     );
     await click("a.o_channel_redirect:text('General > ThreadOne')");
-    await contains(".o-mail-DiscussSidebar-item.o-active:text('ThreadOne')");
+    await contains(".o-mail-NotificationItem.o-active:has(:text('ThreadOne'))");
 });
 
 test.tags("html composer");
@@ -614,7 +614,7 @@ test("mention a channel thread", async () => {
         ".o-mail-Message a.o_channel_redirect:has(i.fa-comments-o):text('General > ThreadOne')"
     );
     await click("a.o_channel_redirect:text('General > ThreadOne')");
-    await contains(".o-mail-DiscussSidebar-item.o-active:text('ThreadOne')");
+    await contains(".o-mail-NotificationItem.o-active:has(:text('ThreadOne'))");
 });
 
 test("[text composer] Channel suggestions do not crash after rpc returns", async () => {

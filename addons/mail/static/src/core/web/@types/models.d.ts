@@ -18,12 +18,12 @@ declare module "models" {
         activity_counter_bus_id: number;
         activityCounter: number;
         activityGroups: Object[];
-        computeGlobalCounter: () => number;
-        globalCounter: number;
+        markInboxMessagesAsRead: () => Promise<void>;
         onLinkFollowed: (fromThread: Thread) => void;
         onUpdateActivityGroups: () => void;
         removeAllBookmarks: () => Promise<void>;
         scheduleActivity: (resModel: string, resIds: number[], defaultActivityTypeId: number|undefined) => Promise<void>;
+        shouldAskPushPermission: boolean;
         updateAppBadge: () => void;
     }
     export interface Thread {

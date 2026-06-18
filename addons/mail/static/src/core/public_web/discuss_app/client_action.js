@@ -62,13 +62,6 @@ export class DiscussClientAction extends Component {
             return undefined;
         }
         const [model, id] = rawActiveId.split("_");
-        if (model === "mail.box") {
-            if (id === "starred") {
-                // legacy value to be kept forever to avoid breaking links
-                return ["mail.box", "bookmark"];
-            }
-            return ["mail.box", id];
-        }
         return [model, parseInt(id)];
     }
 
@@ -82,6 +75,7 @@ export class DiscussClientAction extends Component {
         const rawActiveId = this.getActiveId(action);
         const parsedActiveId = this.parseActiveId(rawActiveId);
         if (!parsedActiveId) {
+            await this.store.isReadyPromise;
             this.store.discuss.thread = undefined;
             this.store.discuss.hasRestoredThread = true;
             const odoobotChat = this.store.odoobot?.searchChat();

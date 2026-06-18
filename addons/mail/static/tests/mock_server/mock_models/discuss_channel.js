@@ -425,12 +425,7 @@ export class DiscussChannel extends models.ServerModel {
                 }
                 const memberOfCurrentUser = this._find_or_create_member_for_self(channel.id);
                 if (memberOfCurrentUser) {
-                    const message_unread_counter = this.env[
-                        "discuss.channel.member"
-                    ]._compute_message_unread_counter([memberOfCurrentUser.id]);
-                    DiscussChannelMember.write([memberOfCurrentUser.id], {
-                        message_unread_counter,
-                    });
+                    this.env["discuss.channel.member"]._compute_message_unread_counter();
                     store.add(
                         DiscussChannelMember.browse(memberOfCurrentUser.id),
                         makeKwArgs({

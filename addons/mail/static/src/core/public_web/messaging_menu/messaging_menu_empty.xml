@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+<t t-name="mail.MessagingMenuEmpty">
+    <div class="o-mail-MessagingMenuEmpty d-flex flex-column align-items-center justify-content-center py-4 px-3 text-center gap-2">
+        <span class="fw-bold" t-out="this.props.title"/>
+        <span t-if="this.props.subtitle" class="text-muted small" t-out="this.props.subtitle"/>
+    </div>
+</t>
+
+</templates>

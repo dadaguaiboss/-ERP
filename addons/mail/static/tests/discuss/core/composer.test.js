@@ -9,6 +9,7 @@ import {
     onRpcBefore,
     openDiscuss,
     openFormView,
+    openMessagingMenu,
     start,
     startServer,
     triggerHotkey,
@@ -143,7 +144,7 @@ test("Show self-avatar in composer of Discuss App", async () => {
     // but not in chat window
     await openFormView("res.partner", serverState.partnerId);
     await contains(".o-mail-Chatter");
-    await click(".o_menu_systray i[aria-label='Messages']");
+    await openMessagingMenu("channel");
     await click(".o-mail-NotificationItem");
     await contains(".o-mail-ChatWindow .o-mail-Composer");
     await contains(".o-mail-ChatWindow .o-mail-Composer-avatar", { count: 0 });
@@ -176,7 +177,7 @@ test("html composer: trim boundary empty formatting on send", async () => {
     await click(".o-mail-Composer button[title='Send']:enabled");
     await expect.waitForSteps(["/mail/message/post"]);
     // Expected editor shape before trimming: '<div><br></div><div">Hello World<br/></div>'
-    expect(body).toBe('<div>Hello World</div>');
+    expect(body).toBe("<div>Hello World</div>");
     await contains(".o-mail-Message[data-persistent]:contains(Hello)");
 });
 

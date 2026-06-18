@@ -1,19 +1,19 @@
 import { useLayoutEffect, useRef, useSubEnv } from "@web/owl2/utils";
-import { DiscussSidebar } from "@mail/core/public_web/discuss_app/sidebar/sidebar";
 import { useMessageScrolling } from "@mail/utils/common/hooks";
 
-import { Component, props, t, useListener, onMounted, onWillUnmount } from "@odoo/owl";
+import { Component, computed, props, t, useListener, onMounted, onWillUnmount } from "@odoo/owl";
 import { getActiveHotkey } from "@web/core/hotkeys/hotkey_service";
 
 import { useService } from "@web/core/utils/hooks";
+import { ResizablePanel } from "@web/core/resizable_panel/resizable_panel";
 import { DiscussContent } from "@mail/core/public_web/discuss_content";
-import { MessagingMenu } from "@mail/core/public_web/messaging_menu";
+import { MessagingMenu } from "@mail/core/public_web/messaging_menu/messaging_menu";
 
 export class Discuss extends Component {
     static components = {
         DiscussContent,
-        DiscussSidebar,
         MessagingMenu,
+        ResizablePanel,
     };
     props = props({
         hasSidebar: t.boolean().optional(true),
@@ -26,6 +26,7 @@ export class Discuss extends Component {
         this.store = useService("mail.store");
         this.messageHighlight = useMessageScrolling({ thread: () => this.thread });
         this.root = useRef("root");
+        this.activeTab = computed(() => this.store.discuss.activeTab);
         this.orm = useService("orm");
         this.effect = useService("effect");
         this.ui = useService("ui");

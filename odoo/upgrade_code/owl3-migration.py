@@ -1008,7 +1008,6 @@ MAIL_WHITELIST = {
     "mail.Composer.suggestionCannedResponse": {'option'},  # dynamic t-call
     "mail.Composer.suggestionEmoji": {'option'},  # dynamic t-call
     "mail.MessageSeenIndicatorPopover.card": {'member'},  # for-each above t-call
-    "mail.NotificationItem": {'notificationBody'},  # t-slot with name = ... where name is just used for an xpath
     "mail.RottingStatusBarDurationField": {'item'},  # dynamic t-call
     "mail.SubChannelPreview.message": {'message'},  # dynamic t-call
     "mail.ThreadIcon.typing": {'attr'},  # dynamic t-call

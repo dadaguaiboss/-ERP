@@ -30,30 +30,16 @@ const threadModelPatch = {
             pushState = !this.discussAppAsThread;
         }
         this.store.discuss.thread = this;
-        this.store.discuss.activeTab = !this.store.env.services.ui.isSmall
-            ? "notification"
-            : this.model === "mail.box"
-            ? this.store.self_user?.notification_type === "inbox"
-                ? "inbox"
-                : "bookmark"
-            : ["chat", "group"].includes(this.channel?.channel_type)
-            ? "chat"
-            : "channel";
         if (pushState) {
             this.setActiveURL();
         }
-        if (
-            this.store.env.services.ui.isSmall &&
-            this.model !== "mail.box" &&
-            !this.store.is_welcome_page_displayed
-        ) {
+        if (this.store.env.services.ui.isSmall && !this.store.is_welcome_page_displayed) {
             this.open({ focus: true });
         }
     },
 
     setActiveURL() {
-        const activeId =
-            typeof this.id === "string" ? `mail.box_${this.id}` : `discuss.channel_${this.id}`;
+        const activeId = `discuss.channel_${this.id}`;
         router.pushState({ active_id: activeId });
         if (
             this.store.action_discuss_id &&

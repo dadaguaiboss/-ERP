@@ -10,6 +10,7 @@ import {
     setupChatHub,
     start,
     startServer,
+    triggerHotkey,
 } from "@mail/../tests/mail_test_helpers";
 
 import { describe, edit, expect, mockDate, press, test } from "@odoo/hoot";
@@ -31,7 +32,7 @@ test("bus subscription updated when joining/leaving thread as non member", async
     await start();
     await openDiscuss(channelId);
     await waitForChannels([`discuss.channel_${channelId}`]);
-    await click("[title='Channel Actions']");
+    await click("[title='Thread Actions']");
     await click(".o-dropdown-item:text(Hide)");
     await waitForChannels([`discuss.channel_${channelId}`], { operation: "delete" });
 });
@@ -58,7 +59,7 @@ test("bus subscription updated when opening/closing chat window as a non member"
     await waitForChannels([`discuss.channel_${channelId}`]);
 });
 
-test("bus subscription updated when joining locally pinned thread", async () => {
+test("bus subscription updated when joining non-member thread open in discuss", async () => {
     const pyEnv = await startServer();
     const channelId = pyEnv["discuss.channel"].create({
         channel_member_ids: [],
@@ -86,7 +87,7 @@ test("bus subscription is refreshed when channel is joined", async () => {
     await expect.waitForSteps(["subscribe"]);
     await openDiscuss();
     await expect.waitForSteps([]);
-    await click("input[placeholder='Search']");
+    await triggerHotkey("control+k");
     await insertText(
         ".o_command_palette_search input[placeholder='Search conversations']",
         "new channel"
@@ -104,9 +105,9 @@ test("bus subscription is refreshed when channel is left", async () => {
     );
     await start();
     await expect.waitForSteps(["subscribe"]);
-    await openDiscuss();
+    await openDiscuss("tab:channel");
     await expect.waitForSteps([]);
-    await click("[title='Channel Actions']");
+    await click("[title='Thread Actions']");
     await click(".o-dropdown-item:contains('Leave Channel')");
     await expect.waitForSteps(["subscribe"]);
 });

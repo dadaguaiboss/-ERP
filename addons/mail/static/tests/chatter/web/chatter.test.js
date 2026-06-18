@@ -801,7 +801,7 @@ test("can mark message as unread from chatter", async () => {
     await click(".o-mail-Message [title='Expand']");
     await click(".o-dropdown-item:text('Mark as Unread')");
     await contains(".o_notification:text(Marked as unread)");
-    await click(".o-mail-MessagingMenu-counter:text(1)");
+    await click(".o-mail-MessagingMenuDropdown-counter:text(1)");
     await contains(".o-mail-NotificationItem-text:text(John Doe: lorem ipsum)");
 });
 
