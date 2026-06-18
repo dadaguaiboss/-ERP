@@ -360,19 +360,25 @@ class CustomerPortal(Controller):
         # TODO in the future: rename can_edit_vat
         # Means something like 'can edit commercial fields on current address'
         if partner_sudo:
-            # Existing address, use the values defined on the address
-            state_id = partner_sudo.state_id.id
+            # When editing an existing address, display this record values, even if empty
             country_sudo = partner_sudo.country_id
+            state_sudo = partner_sudo.state_id
+            city_sudo = partner_sudo.city_id
             can_edit_vat = partner_sudo.can_edit_vat()
+            email = partner_sudo.email
+            phone = partner_sudo.phone
         else:
-            # New address, take default values from current partner
+            # When creating a new address, use existing customer values as default values
             country_sudo = current_partner.country_id or self._get_default_country(**kwargs)
-            state_id = current_partner.state_id.id
+            state_sudo = current_partner.state_id
+            city_sudo = current_partner.city_id
             can_edit_vat = not current_partner or (
                 partner_sudo == current_partner and current_partner.can_edit_vat()
             )
-        address_fields = (country_sudo and country_sudo.get_address_fields()) or ['city', 'zip']
+            email = current_partner.email
+            phone = current_partner.phone
 
+        address_fields = self.env["res.partner"]._get_address_fields(country_sudo)
         return {
             'partner_sudo': partner_sudo,  # If set, customer is editing an existing address
             'partner_id': partner_sudo.id,
@@ -385,26 +391,40 @@ class CustomerPortal(Controller):
                 # partner.
                 current_partner == commercial_partner and "/my/account?redirect=/my/addresses"
             ),
+            'discard_url': callback or '/my/addresses',
             'address_type': address_type,
             'can_edit_vat': can_edit_vat,
             'can_edit_country': not partner_sudo.country_id or partner_sudo._can_edit_country(),
             'callback': callback,
-            'country': country_sudo,
-            'countries': request.env['res.country'].sudo().search([]),
             'is_used_as_billing': address_type == 'billing' or use_delivery_as_billing,
+            'required_fields': self.env["res.partner"]._get_required_address_fields(address_type, country_sudo, **kwargs),
             'use_delivery_as_billing': use_delivery_as_billing,
-            'state_id': state_id,
-            'country_states': country_sudo.state_ids,
             'zip_before_city': (
                 'zip' in address_fields
-                and address_fields.index('zip') < address_fields.index('city')
+                and address_fields.index('zip') < address_fields.index(
+                    country_sudo._get_partner_city_field()
+                )
             ),
-            'vat_label': request.env._("VAT"),
-            'discard_url': callback or '/my/addresses',
-        }
 
-    def _is_used_as_billing(self, address_type, **kwargs):
-        return address_type == 'billing'
+            'vat_label': (
+                country_sudo.vat_label
+                or (partner_sudo.company_id or request.env.company).country_id.vat_label
+                or request.env._("VAT")
+            ),
+
+            # Form values
+            'email': email,
+            'phone': phone,
+            'country': country_sudo,
+            'countries': request.env['res.country'].sudo().search([]),
+            'state': state_sudo,
+            'states': country_sudo.state_ids,
+            'city': city_sudo,
+            'cities_data': (
+                country_sudo._enforce_city_choice()
+                and country_sudo._get_cities_data(state_sudo.id),
+            ),
+        }
 
     def _get_default_country(self, **kwargs):
         """ Get country of current user country as default. """
@@ -577,6 +597,12 @@ class CustomerPortal(Controller):
 
         if 'zipcode' in form_data and not form_data.get('zip'):
             address_values['zip'] = form_data.pop('zipcode', '')
+
+        country_id = address_values.get('country_id')
+        country_sudo = request.env['res.country'].browse(country_id)
+        if country_sudo.enforce_cities and form_data.get('city_id'):
+            if city := request.env['res.city'].browse(int(form_data['city_id'])):
+                address_values['city'] = city.name
 
         return address_values, extra_form_data
 
@@ -773,9 +799,9 @@ class CustomerPortal(Controller):
         :return: None
         """
         address_values['lang'] = request.lang.code
-        partner = request.env['res.partner']._get_current_partner(**kwargs)
-        address_values['company_id'] = partner.company_id.id
-        commercial_partner = partner.commercial_partner_id
+        partner_sudo = request.env['res.partner']._get_current_partner(**kwargs)
+        address_values['company_id'] = partner_sudo.company_id.id
+        commercial_partner = partner_sudo.commercial_partner_id
         if use_delivery_as_billing:
             address_values['type'] = 'other'
         elif address_type == 'billing':
@@ -812,26 +838,58 @@ class CustomerPortal(Controller):
         website=True,
         readonly=True,
     )
-    def portal_address_country_info(self, country, address_type, **kw):
-        address_fields = country.get_address_fields()
-        if address_type == 'billing':
-            required_fields = self.env["res.partner"]._get_mandatory_billing_address_fields(
-                country, **kw
+    def portal_address_country_info(self, country, address_type, from_state_update=False, **kw):
+        required_fields = self.env["res.partner"]._get_required_address_fields(address_type, country, **kw)
+
+        cities_data = []
+        if 'city_id' in required_fields and not country.state_required:
+            # If country enforces states, cities will be fetched through the state_info route
+            # depending on the chosen state.
+            cities_data = country._get_cities_data()
+
+            # Fetch all the cities when state reset to False
+            if from_state_update:
+                return {'cities': cities_data}
+
+        address_fields = self.env["res.partner"]._get_address_fields(country)
+        states_data = request.env['res.country.state'].search_read(
+                [('country_id', '=', country.id)],
+                ['id', 'name', 'code'],
             )
-        else:
-            required_fields = self.env["res.partner"]._get_mandatory_delivery_address_fields(
-                country, **kw
-            )
+
         return {
-            'fields': address_fields,
+            'address_fields': address_fields,
+            'required_fields': list(required_fields),
+            "zip_applicability": country.zip_applicability,
             'zip_before_city': (
                 'zip' in address_fields
-                and address_fields.index('zip') < address_fields.index('city')
+                and address_fields.index('zip') < address_fields.index(
+                    country._get_partner_city_field()
+                )
             ),
-            'states': [(st.id, st.name, st.code) for st in country.sudo().state_ids],
+            'selection': {
+                'city_id': {'data': cities_data},
+                'state_id': {'data': states_data},
+            },
             'phone_code': country.phone_code,
-            'required_fields': list(required_fields),
+            'vat_label': country.vat_label or request.env._("VAT"),
         }
+
+    @route(
+        '/my/address/state_info/<model("res.country.state"):state>',
+        type='jsonrpc',
+        auth='public',
+        methods=['POST'],
+        website=True,
+        readonly=True,
+    )
+    def portal_address_state_info(self, state, **kw):
+        # l10n_pe_code was read before for peru but unused.
+        # l10n_co_edi_code was read before for columbia but unused.
+        if state.country_id._enforce_city_choice():
+            return {"cities": state.country_id._get_cities_data(state.id)}
+
+        return {}
 
     @route('/my/address/archive', type='jsonrpc', auth='user', website=True, methods=['POST'])
     def address_archive(self, partner_id):
