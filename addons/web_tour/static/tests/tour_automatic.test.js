@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, test } from "@odoo/hoot";
 import { advanceTime, animationFrame, queryFirst } from "@odoo/hoot-dom";
-import { Component, xml } from "@odoo/owl";
+import { Component, markup, xml } from "@odoo/owl";
 import {
     getService,
     makeMockEnv,
@@ -11,6 +11,7 @@ import {
 } from "@web/../tests/web_test_helpers";
 import { browser } from "@web/core/browser/browser";
 import { Dialog } from "@web/core/dialog/dialog";
+import { _t } from "@web/core/l10n/translation";
 import { Macro } from "@web/core/macro";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
@@ -164,6 +165,57 @@ test("Step Tour validity", async () => {
   }
 ]`,
     ]);
+});
+
+test("content markup is rejected for tour come from registry", async () => {
+    patchWithCleanup(console, {
+        error: (msg) => expect.step(msg),
+    });
+    tourRegistry.add("tour_markup_auto", {
+        steps: () => [{ trigger: "button", content: markup("some <b>content</b>") }],
+    });
+    const expectedError = `Error in schema for TourStep\n${JSON.stringify(
+        [
+            {
+                received: "[Instance of Markup]",
+                path: "content",
+                message: "value does not match custom validation",
+            },
+        ],
+        null,
+        2
+    )}`;
+    await makeMockEnv({});
+    await getService("tour_service").startTour("tour_markup_auto");
+    await animationFrame();
+    expect.verifySteps([expectedError]);
+});
+
+test("translated content is rejected for tour come from registry", async () => {
+    patchWithCleanup(console, {
+        error: (msg) => expect.step(msg),
+    });
+    // _t() must be evaluated before makeMockEnv loads translations,
+    // otherwise it returns a primitive string indistinguishable from a plain string.
+    const content = _t("some content");
+    tourRegistry.add("tour_t_auto", {
+        steps: () => [{ trigger: "button", content }],
+    });
+    const expectedError = `Error in schema for TourStep\n${JSON.stringify(
+        [
+            {
+                received: "[Instance of TranslatedString]",
+                path: "content",
+                message: "value does not match custom validation",
+            },
+        ],
+        null,
+        2
+    )}`;
+    await makeMockEnv({});
+    await getService("tour_service").startTour("tour_t_auto");
+    await animationFrame();
+    expect.verifySteps([expectedError]);
 });
 
 test("a tour with invalid step trigger", async () => {

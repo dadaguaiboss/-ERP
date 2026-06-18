@@ -3,7 +3,7 @@ import { clickOnSave, registerWebsitePreviewTour } from "@website/js/tours/tour_
 
 import { markup } from "@odoo/owl";
 
-registerWebsitePreviewTour("blog", {}, () => [
+registerWebsitePreviewTour("blog_onboarding_tour", {}, () => [
     {
         trigger: "body:not(:has(.o_new_content_menu_choices)) .o_new_content_container > button",
         content: _t("Click here to add new content to your website."),
@@ -39,7 +39,6 @@ registerWebsitePreviewTour("blog", {}, () => [
     },
     {
         trigger: ".o_builder_sidebar_open .o-snippets-menu",
-        timeout: 15000,
     },
     {
         trigger: ':iframe h1[data-oe-expression="blog_post.name"]',
