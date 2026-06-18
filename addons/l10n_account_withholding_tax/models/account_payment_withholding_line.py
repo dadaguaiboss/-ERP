@@ -64,6 +64,19 @@ class AccountPaymentWithholdingLine(models.Model):
         for line in self:
             line.comodel_currency_id = line.payment_id.currency_id
 
+    @api.depends('payment_id.withhold', 'payment_id.amount')
+    def _compute_comodel_percentage_paid_factor(self):
+        """
+        Adjust the paid factor for withholding-only payments so that
+        withholding lines are prorated according to the payment amount.
+        """
+        for line in self:
+            if line.payment_id.withhold != 'withhold':
+                line.comodel_percentage_paid_factor = 1.0
+                continue
+            total_withholding = line.payment_id.invoice_ids._get_total_withholding_in_payment_currency(line.payment_id)
+            line.comodel_percentage_paid_factor = line.payment_id.amount / total_withholding if total_withholding else 0.0
+
     # -----------------------
     # CRUD, inherited methods
     # -----------------------
