@@ -62,9 +62,7 @@ patch(Composer.prototype, {
             if (
                 value === "/" || // suggestions not yet started
                 this.hasSuggestions ||
-                (command &&
-                    (!command.condition ||
-                        command.condition({ store: this.store, channel: this.thread.channel })))
+                (command && this.thread.channel.canExecuteCommand(command))
             ) {
                 this.stopTyping();
                 return;

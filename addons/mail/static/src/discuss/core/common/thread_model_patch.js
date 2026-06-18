@@ -98,11 +98,7 @@ const threadPatch = {
         if (this.channel && textContent.startsWith("/")) {
             const [firstWord] = textContent.substring(1).split(/\s/);
             const command = commandRegistry.get(firstWord, false);
-            if (
-                command &&
-                (!command.condition ||
-                    command.condition({ store: this.store, channel: this.channel }))
-            ) {
+            if (command && this.channel.canExecuteCommand(command)) {
                 await this.channel.executeCommand(command, textContent);
                 return;
             }

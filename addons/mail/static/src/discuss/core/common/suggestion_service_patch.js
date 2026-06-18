@@ -9,6 +9,7 @@ const commandRegistry = registry.category("discuss.channel_commands");
 
 /** @type {SuggestionService} */
 const suggestionServicePatch = {
+    /** @param {import("models").DiscussChannel} channel */
     getChannelCommands(channel) {
         if (!channel) {
             return [];
@@ -21,7 +22,7 @@ const suggestionServicePatch = {
                 id: command.id,
                 name,
             }))
-            .filter(({ condition }) => !condition || condition({ store: this.store, channel }));
+            .filter(channel.canExecuteCommand);
     },
     getSupportedDelimiters(thread, env) {
         const res = super.getSupportedDelimiters(...arguments);
