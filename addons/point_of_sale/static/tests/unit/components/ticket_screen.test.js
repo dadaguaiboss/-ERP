@@ -1,6 +1,6 @@
 import { test, expect } from "@odoo/hoot";
 import { mountWithCleanup } from "@web/../tests/web_test_helpers";
-import { setupPosEnv } from "../utils";
+import { setupPosEnv, getFilledOrder } from "../utils";
 import { TicketScreen } from "@point_of_sale/app/screens/ticket_screen/ticket_screen";
 import { definePosModels } from "@point_of_sale/../tests/unit/data/generate_model_definitions";
 
@@ -53,4 +53,24 @@ test("_onUpdateSelectedOrderline: refund moves to next", async () => {
     expect(ticketScreen.getSelectedOrderlineId()).toBe(line1.id);
     ticketScreen._onUpdateSelectedOrderline({ key: "Enter", buffer: "3" });
     expect(ticketScreen.getSelectedOrderlineId()).toBe(line2.id);
+});
+
+test("showSubPads", async () => {
+    const store = await setupPosEnv();
+    const order = await getFilledOrder(store);
+    const ticketScreen = await mountWithCleanup(TicketScreen);
+    ticketScreen.onClickOrder(order);
+    expect(ticketScreen.showSubPads).toBe(false);
+    order.state = "paid";
+    expect(ticketScreen.showSubPads).toBe(true);
+});
+
+test("showInvoiceButton", async () => {
+    const store = await setupPosEnv();
+    const order = await getFilledOrder(store);
+    const ticketScreen = await mountWithCleanup(TicketScreen);
+    ticketScreen.onClickOrder(order);
+    expect(ticketScreen.showInvoiceButton).toBe(false);
+    order.state = "paid";
+    expect(ticketScreen.showInvoiceButton).toBe(true);
 });
