@@ -59,6 +59,7 @@ class TestUBLTRCommon(AccountTestInvoicingCommon):
         cls.tax_20 = cls.env['account.chart.template'].ref('tr_s_wh_20_2_10')
 
         # The rate of 1 USD = 40 TRY is meant to simplify tests
+        # Nilvera request the rate to be 1 extCurrency = X TRY
         usd = cls.env.ref('base.USD')
         cls.env['res.currency.rate'].search([
             ('company_id', '=', cls.company_data['company'].id),
@@ -66,7 +67,7 @@ class TestUBLTRCommon(AccountTestInvoicingCommon):
         ]).unlink()
         cls.env['res.currency.rate'].create({
             'name': '2019-01-01',
-            'rate': 0.025,
+            'rate': 40.0,
             'currency_id': usd.id,
             'company_id': cls.company_data['company'].id,
         })
