@@ -1,0 +1,44 @@
+# Part of Odoo. See LICENSE file for full copyright and licensing details.
+
+from odoo import fields, models
+
+
+class ResCountry(models.Model):
+    _inherit = "res.country"
+
+    def _get_partner_city_field(self):
+        if self._enforce_city_choice():
+            return "city_id"
+        return "city"
+
+    def _enforce_city_choice(self):
+        if not self:
+            return False
+
+        # Only enabled on frontend for those countries for now
+        # Feature has to be adapted to be more generic and less blocking
+        # before being enabled for other countries
+        if self.code not in ["BR", "CL", "PE", "CO", "TW"]:
+            return False
+
+        self.ensure_one()
+        return self.enforce_cities and bool(
+            self.env["res.city"].sudo().search_count([("country_id", "=", self.id)], limit=1)
+        )
+
+    def _get_cities_data(self, state_id=False):
+        if not self:
+            return []
+
+        domain = [("country_id", "=", self.id)]
+        if state_id:
+            domain.append(("state_id", "in", [state_id, False]))
+
+        return self.env["res.city"].search_read(
+            domain,
+            self._get_cities_fields_to_fetch(),
+            load='',  # we only want the ids of relational fields
+        )
+
+    def _get_cities_fields_to_fetch(self):
+        return ["id", "name", "zipcode", "state_id"]

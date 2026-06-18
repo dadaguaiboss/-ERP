@@ -379,14 +379,6 @@ class CustomerPortal(Controller):
             phone = current_partner.phone
 
         address_fields = self.env["res.partner"]._get_address_fields(country_sudo)
-        # TODO address fields matching done in country_info but still needed here.
-
-        cities = request.env['res.city']
-        if country_sudo._enforce_city_choice():
-            cities = state_sudo.city_ids
-            if not cities and not country_sudo.state_required:
-                cities = country_sudo.city_ids
-
         return {
             'partner_sudo': partner_sudo,  # If set, customer is editing an existing address
             'partner_id': partner_sudo.id,
@@ -428,7 +420,10 @@ class CustomerPortal(Controller):
             'state': state_sudo,
             'states': country_sudo.state_ids,
             'city': city_sudo,
-            'cities': cities,
+            'cities_data': (
+                country_sudo._enforce_city_choice()
+                and country_sudo._get_cities_data(state_sudo.id),
+            ),
         }
 
     def _get_default_country(self, **kwargs):

@@ -268,7 +268,7 @@
         <div
             id="div_city"
             class="col-md-8 mb-2"
-            t-att-style="country._enforce_city_choice() and 'display:none;'"
+            t-att-style="cities_data and 'display:none;'"
         >
             <label class="col-form-label" for="o_city">City</label>
             <input
@@ -282,20 +282,20 @@
         <div
             id="div_city_id"
             class="col-md-8 mb-2"
-            t-att-style="not country._enforce_city_choice() and 'display:none;'"
+            t-att-style="not cities_data and 'display:none;'"
         >
             <label class="col-form-label" for="city_id">City</label>
             <select id="city_id" name="city_id" class="form-select">
                 <option value="">City...</option>
                 <option
                     name="city_options"
-                    t-foreach="cities"
+                    t-foreach="cities_data"
                     t-as="c"
-                    t-att-value="c.id"
-                    t-att-selected="c.id == city.id"
-                    t-att-data-state-id="c.state_id.id"
-                    t-att-data-zipcode="c.zipcode"
-                    t-out="c.name"
+                    t-att-value="c['id']"
+                    t-att-selected="c['id'] == city['id']"
+                    t-att-data-state-id="c['state_id']"
+                    t-att-data-zipcode="c['zipcode']"
+                    t-out="c['name']"
                 />
             </select>
         </div>
