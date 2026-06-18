@@ -24,6 +24,7 @@ registerThreadAction("create-lead", {
     actionPanelOuterClass: "bg-100",
     condition: false, // managed by ThreadAction patch
     icon: "fa fa-handshake-o",
+    disableDropdownIcon: true,
     name: _t("Create Lead"),
     sequence: 10,
     sequenceGroup: 25,

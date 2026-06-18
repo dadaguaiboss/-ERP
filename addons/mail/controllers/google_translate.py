@@ -23,6 +23,8 @@ class GoogleTranslateController(Controller):
             try:
                 source_lang = self._detect_source_lang(message)
                 target_lang = request.env.user.lang.split("_")[0]
+                if source_lang == target_lang:
+                    return
                 # sudo: mail.message.translation - create translation of a message that can be read with standard ACL
                 vals = {
                     "body": self._get_translation(str(message.body), source_lang, target_lang),

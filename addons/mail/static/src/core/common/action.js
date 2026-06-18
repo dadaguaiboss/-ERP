@@ -378,6 +378,19 @@ export class Action {
         );
     }
 
+    /** @param {Action} action @returns {boolean|undefined} */
+    _disableDropdownIcon(action) {}
+
+    /** Determines if the icon should be shown in a dropdown */
+    get disableDropdownIcon() {
+        return (
+            this._disableDropdownIcon(this.params) ??
+            (typeof this.definition.disableDropdownIcon === "function"
+                ? this.definition.disableDropdownIcon.call(this, this.params)
+                : this.definition.disableDropdownIcon)
+        );
+    }
+
     /** @param {Action} action @returns {string|undefined} */
     _dropdownMenuClass(action) {}
     /** When action is a dropdown @see dropdown, this determines an optional menu class for the dropdown, in addition to default dropdown menu classes */
