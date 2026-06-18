@@ -56,6 +56,7 @@ export class ProductScreen extends Component {
         this.pos = usePos();
         this.ui = useService("ui");
         this.dialog = useService("dialog");
+        this.webrtc = useService("webrtc");
         this.notification = useService("notification");
         this.numberBuffer = useService("number_buffer");
         this.state = proxy({
@@ -75,7 +76,7 @@ export class ProductScreen extends Component {
         onWillRender(() => {
             // If its a shared order it can be paid from another POS
             if (this.currentOrder?.state !== "draft" && !this.isValidatingOrder) {
-                this.pos.addNewOrder();
+                this.pos.setOrder(this.pos.getEmptyOrder());
             }
         });
 

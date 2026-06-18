@@ -1,0 +1,446 @@
+import { debounce } from "@web/core/utils/timing";
+import { registry } from "@web/core/registry";
+import { session } from "@web/session";
+import { WebRtcPeer } from "./webrtc_peer";
+import { uuidv4 } from "@point_of_sale/utils";
+
+export class WebRtcService {
+    static serviceDependencies = ["orm", "bus_service"];
+
+    constructor(env, deps) {
+        this.env = env;
+        this.orm = deps.orm;
+        this.bus = deps.bus_service;
+        this.configId = odoo.pos_config_id || session.config_id;
+        this.group = odoo.screen_type || session.screen_type;
+        this.STUN = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+        this.id = uuidv4();
+
+        this.connections = new Map();
+        this._registry = new Map();
+        this._queue = [];
+
+        this.debounceSendMessages = debounce(this._flush.bind(this), 300);
+        this.ready = this._init();
+    }
+
+    // ─── Public API ───────────────────────────────────────────────────────────
+
+    register(name, fn) {
+        this._registry.set(name, fn);
+        return this; // chainable
+    }
+
+    pushMessage(action, args = [], options = {}) {
+        const fn = this._registry.get(action);
+        if (!fn) {
+            throw new Error(`[WebRTC] Unknown action "${action}" — register it first`);
+        }
+        if (options.local) {
+            fn(this.id, ...args);
+        }
+        this._queue.push({ action, args, options });
+    }
+
+    sendToAll(messages) {
+        const payload = { type: "batch", messages };
+        this.connections.forEach((peer) => peer.send(payload));
+    }
+
+    sendToGroup(group, messages) {
+        const payload = { type: "batch", messages };
+        const groupSet = new Set(Array.isArray(group) ? group : [group]);
+        this.connections.forEach((peer) => {
+            if (groupSet.has(peer.group)) {
+                peer.send(payload);
+            }
+        });
+    }
+
+    sendToPeer(peerId, messages) {
+        const payload = { type: "batch", messages };
+        this.connections.get(peerId)?.send(payload);
+    }
+
+    onPeerConnected(fn) {
+        this._onConnectedCallback = fn;
+        this._pendingConnections?.forEach(([peerId, group]) => fn(peerId, group));
+        this._pendingConnections = null;
+    }
+
+    onSnapshot(fn) {
+        this._onSnapshotCallback = fn;
+        this._pendingSnapshots?.forEach(([from, group, payload]) => fn(from, group, payload));
+        this._pendingSnapshots = null;
+    }
+
+    sendSnapshot(peerId, payload) {
+        this.connections.get(peerId)?.send({ type: "snapshot", group: this.group, payload });
+    }
+
+    async reAnnounce() {
+        await this.orm.call("pos.config", "webrtc_announce", [this.configId, this.id, this.group]);
+    }
+
+    leave() {
+        this._stopHeartbeat();
+        this._closeAllConnections();
+    }
+
+    // ─── Queue & flush ────────────────────────────────────────────────────────
+
+    _flush() {
+        if (this._queue.length === 0) {
+            return;
+        }
+
+        const batches = this._queue.reduce((acc, msg) => {
+            const options = msg.options || {};
+            const groups = options.groups || (options.group ? [options.group] : ["all"]);
+            const key = JSON.stringify([...groups].sort());
+            acc[key] = acc[key] || { groups, msgs: [] };
+            acc[key].msgs.push(msg);
+            return acc;
+        }, {});
+
+        this._queue = [];
+
+        Object.values(batches).forEach(({ groups, msgs }) => {
+            const mergedMessages = this._mergeMessages(msgs);
+            if (groups.length === 1 && groups[0] === "all") {
+                this.sendToAll(mergedMessages);
+            } else {
+                this.sendToGroup(groups, mergedMessages);
+            }
+        });
+    }
+
+    _mergeMessages(messages) {
+        const syncMessages = [];
+        const otherMessages = [];
+
+        for (const msg of messages) {
+            if (msg.action === "sync") {
+                syncMessages.push(msg);
+            } else {
+                otherMessages.push({ action: msg.action, args: msg.args });
+            }
+        }
+
+        if (!syncMessages.length) {
+            return otherMessages;
+        }
+
+        const syncPayload = syncMessages.reduce((acc, msg) => {
+            acc.push(msg.args[0]);
+            return acc;
+        }, []);
+        return [{ action: "sync", args: [syncPayload] }, ...otherMessages];
+    }
+
+    // ─── Init ─────────────────────────────────────────────────────────────────
+
+    async _init() {
+        console.log("[WebRTC] id:", this.id, "group:", this.group);
+        await this._announce();
+        return this;
+    }
+
+    async _announce() {
+        const result = await this.orm.call("pos.config", "webrtc_announce", [
+            this.configId,
+            this.id,
+            this.group,
+        ]);
+        this.id = result.uuid;
+
+        this.bus.addChannel(result.bus_channel);
+        this.bus.subscribe(`${result.bus_channel}-WEBRTC_PEER_ANNOUNCE`, (payload) => {
+            if (payload.peer_id !== this.id) {
+                this._initiateConnection(payload.peer_id, payload.peer_group);
+            }
+        });
+        this.bus.subscribe(`${result.bus_channel}-WEBRTC_SIGNAL`, (payload) => {
+            this._handleSignal(payload);
+        });
+
+        this._startHeartbeat();
+    }
+
+    async _initiateConnection(peerId, peerGroup, retryCount = 0) {
+        if (this.connections.has(peerId)) {
+            this._closeConnection(peerId);
+        }
+
+        const pc = new RTCPeerConnection(this.STUN);
+        const channel = pc.createDataChannel("webrtc");
+
+        const peer = this._addPeer(peerId, { pc, channel, group: peerGroup });
+        peer.retryCount = retryCount;
+        if (retryCount > 0) {
+            peer.wasConnected = true;
+        }
+
+        this._setupChannel(channel, peerId);
+        this._setupPeerConnection(pc, peerId);
+
+        try {
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            await this._signal(peerId, {
+                type: "offer",
+                sdp: pc.localDescription,
+                group: this.group,
+            });
+        } catch {
+            // Signal failed (e.g. offline) — remove the half-open entry so
+            // the heartbeat or a future re-announce can retry cleanly.
+            this._closeConnection(peerId);
+        }
+    }
+
+    // ─── Peer connection setup ────────────────────────────────────────────────
+
+    _setupPeerConnection(pc, peerId) {
+        pc.ondatachannel = ({ channel }) => this._onDataChannel(peerId, channel);
+        pc.onicecandidate = ({ candidate }) => this._onIceCandidate(peerId, candidate);
+        pc.onconnectionstatechange = () =>
+            this._onConnectionStateChange(peerId, pc.connectionState);
+    }
+
+    _onDataChannel(peerId, channel) {
+        const peer = this.connections.get(peerId);
+        if (peer) {
+            peer.channel = channel;
+            this._setupChannel(channel, peerId);
+        }
+    }
+
+    _onIceCandidate(peerId, candidate) {
+        if (candidate) {
+            this._signal(peerId, { type: "ice", candidate });
+        }
+    }
+
+    _onConnectionStateChange(peerId, state) {
+        if (["disconnected", "failed", "closed"].includes(state)) {
+            this._closeConnection(peerId);
+        }
+    }
+
+    // ─── Channel setup ────────────────────────────────────────────────────────
+
+    _setupChannel(channel, peerId) {
+        channel.onopen = () => this._onChannelOpen(peerId);
+        channel.onclose = (args) => this._onChannelClose(peerId, args);
+        channel.onmessage = ({ data }) => this._onChannelMessage(peerId, data);
+    }
+
+    _onChannelOpen(peerId) {
+        const peer = this.connections.get(peerId);
+        if (peer) {
+            peer.wasConnected = true;
+            peer.retryCount = 0;
+            if (this._onConnectedCallback) {
+                this._onConnectedCallback(peerId, peer.group);
+            } else {
+                (this._pendingConnections ??= []).push([peerId, peer.group]);
+            }
+        }
+    }
+
+    _onChannelClose(peerId, args) {
+        this._closeConnection(peerId);
+    }
+
+    _onChannelMessage(peerId, data) {
+        this._onRemoteMessage(peerId, data);
+    }
+
+    // ─── Incoming message handling ────────────────────────────────────────────────
+
+    _onRemoteMessage(from, raw) {
+        let payload;
+        try {
+            payload = JSON.parse(raw);
+        } catch {
+            console.error(`[WebRTC] Malformed message from ${from}`);
+            return;
+        }
+
+        switch (payload.type) {
+            case "batch":
+                this._onBatch(from, payload.messages);
+                break;
+            case "snapshot":
+                if (this._onSnapshotCallback) {
+                    this._onSnapshotCallback(from, payload.group, payload.payload);
+                } else {
+                    (this._pendingSnapshots ??= []).push([from, payload.group, payload.payload]);
+                }
+                break;
+            case "ping":
+                this._onPing(from);
+                break;
+            case "pong":
+                this._onPong(from);
+                break;
+            default:
+                console.error(`[WebRTC] Unknown message type "${payload.type}" from ${from}`);
+        }
+    }
+
+    _onBatch(from, messages) {
+        for (const { action, args } of messages) {
+            const fn = this._registry.get(action);
+            if (!fn) {
+                console.error(`[WebRTC] Unknown action "${action}" from ${from}`);
+                continue;
+            }
+            fn(from, ...args);
+        }
+    }
+
+    _onPing(from) {
+        this.connections.get(from)?.send({ type: "pong" });
+    }
+
+    _onPong(from) {
+        const peer = this.connections.get(from);
+        if (peer) {
+            peer.lastPong = Date.now();
+        }
+    }
+
+    // ─── Signaling ────────────────────────────────────────────────────────────
+
+    async _signal(target, msg) {
+        await this.orm.call("pos.config", "webrtc_signal", [
+            this.configId,
+            { ...msg, to: target, from: this.id },
+        ]);
+    }
+
+    async _handleSignal(payload) {
+        if (payload.from === this.id || payload.to !== this.id) {
+            return;
+        }
+
+        switch (payload.type) {
+            case "offer":
+                return this._onOffer(payload);
+            case "answer":
+                return this._onAnswer(payload);
+            case "ice":
+                return this._onIce(payload);
+            default:
+                console.error(`[WebRTC] Unknown signal type: ${payload.type}`);
+        }
+    }
+
+    async _onOffer(payload) {
+        this._closeConnection(payload.from);
+
+        const pc = new RTCPeerConnection(this.STUN);
+        const peer = this._addPeer(payload.from, { pc, group: payload.group });
+        this._setupPeerConnection(pc, payload.from);
+
+        try {
+            await pc.setRemoteDescription(payload.sdp);
+            await peer.flushPendingCandidates();
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await this._signal(payload.from, { type: "answer", sdp: pc.localDescription });
+        } catch {
+            this._closeConnection(payload.from);
+        }
+    }
+
+    async _onAnswer(payload) {
+        const peer = this.connections.get(payload.from);
+        if (peer?.pc?.signalingState === "have-local-offer") {
+            try {
+                await peer.pc.setRemoteDescription(payload.sdp);
+                await peer.flushPendingCandidates();
+            } catch {
+                this._closeConnection(payload.from);
+            }
+        }
+    }
+
+    async _onIce(payload) {
+        await this.connections.get(payload.from)?.addIceCandidate(payload.candidate);
+    }
+
+    // ─── Heartbeat ────────────────────────────────────────────────────────────
+
+    static HEARTBEAT_INTERVAL = 30_000;
+
+    _startHeartbeat() {
+        this._heartbeatTimer = setInterval(() => {
+            this._cleanupZombies();
+            this._sendPing();
+        }, WebRtcService.HEARTBEAT_INTERVAL);
+    }
+
+    _stopHeartbeat() {
+        clearInterval(this._heartbeatTimer);
+        this._heartbeatTimer = null;
+    }
+
+    _sendPing() {
+        this.connections.forEach((peer) => {
+            peer.send({ type: "ping" });
+        });
+    }
+
+    _cleanupZombies() {
+        const threshold = Date.now() - WebRtcService.HEARTBEAT_INTERVAL;
+        for (const [peerId, peer] of this.connections.entries()) {
+            if (peer.lastPong < threshold) {
+                const { wasConnected, retryCount, group } = peer;
+                this._closeConnection(peerId);
+                if (wasConnected) {
+                    const delay =
+                        retryCount === 0
+                            ? 0
+                            : Math.min(5_000 * Math.pow(2, retryCount - 1), 60_000);
+                    setTimeout(() => {
+                        if (!this.connections.has(peerId)) {
+                            this._initiateConnection(peerId, group, retryCount + 1);
+                        }
+                    }, delay);
+                }
+            }
+        }
+    }
+
+    // ─── Connection ──────────────────────────────────────────────────────────
+
+    _addPeer(peerId, data) {
+        const peer = new WebRtcPeer(peerId, data);
+        this.connections.set(peerId, peer);
+        return peer;
+    }
+
+    _closeAllConnections() {
+        this.connections.forEach((peer) => peer.close());
+        this.connections.clear();
+    }
+
+    _closeConnection(peerId) {
+        this.connections.get(peerId)?.close();
+        this.connections.delete(peerId);
+    }
+}
+
+// ─── Odoo service registration ────────────────────────────────────────────────
+
+export const webRtcService = {
+    dependencies: WebRtcService.serviceDependencies,
+    async start(env, deps) {
+        return new WebRtcService(env, deps).ready;
+    },
+};
+
+registry.category("services").add("webrtc", webRtcService);
