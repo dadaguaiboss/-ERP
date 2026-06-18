@@ -332,6 +332,7 @@ class ProductProduct(models.Model):
         for product in self:
             product.lst_price = product.list_price + product.price_extra
 
+    @api.onchange('lst_price')
     def _inverse_product_lst_price(self):
         for product in self:
             template = product.product_tmpl_id
