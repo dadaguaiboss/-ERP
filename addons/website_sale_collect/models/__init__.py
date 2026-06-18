@@ -4,6 +4,7 @@ from . import (
     delivery_carrier,
     payment_provider,
     payment_transaction,
+    product_product,
     product_template,
     res_config_settings,
     sale_order,
