@@ -610,6 +610,7 @@ export function useOpenMany2XRecord({
     resModel,
     onRecordSaved,
     onRecordDiscarded,
+    onRecordRemoved,
     fieldString,
     activeActions,
     isToMany,
@@ -621,7 +622,7 @@ export function useOpenMany2XRecord({
     const orm = useService("orm");
 
     return async function openDialog(
-        { resId = false, forceModel = null, title, context, nextRecordsContext },
+        { resId = false, forceModel = null, title, removeRecord, context, nextRecordsContext },
         immediate = false
     ) {
         const model = forceModel || resModel;
@@ -654,6 +655,7 @@ export function useOpenMany2XRecord({
                 viewId,
                 onRecordSaved,
                 onRecordDiscarded,
+                removeRecord: removeRecord ?? onRecordRemoved,
                 isToMany,
                 size,
             },
@@ -838,7 +840,7 @@ export class X2ManyFieldDialog extends Component {
     }
 }
 
-async function getFormViewInfo({ list, context, activeField, viewService, env }) {
+export async function getFormViewInfo({ list, context, activeField, viewService, env }) {
     let formArchInfo = activeField.views.form;
     let fields = activeField.fields;
     const comodel = list.resModel;
@@ -895,6 +897,7 @@ export function useOpenX2ManyRecord({
     updateRecord,
     saveRecord,
     isMany2Many,
+    Dialog = X2ManyFieldDialog,
 }) {
     const viewService = useService("view");
     const env = useEnv();
@@ -949,7 +952,7 @@ export function useOpenX2ManyRecord({
         };
 
         addDialog(
-            X2ManyFieldDialog,
+            Dialog,
             {
                 config: env.config,
                 archInfo,
