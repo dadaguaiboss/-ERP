@@ -58,6 +58,8 @@ export const popoverService = {
                     fixedPosition: options.fixedPosition,
                     holdOnHover: options.holdOnHover,
                     setActiveElement: options.setActiveElement ?? true,
+                    onMounted: options.onMounted,
+                    onWillUnmount: options.onWillUnmount,
                 },
                 {
                     env: options.env,

@@ -1,4 +1,4 @@
-import { Component, onMounted, onWillDestroy, useRef } from "@odoo/owl";
+import { Component, onMounted, onWillDestroy, onWillUnmount, useRef } from "@odoo/owl";
 import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 import { OVERLAY_SYMBOL } from "@web/core/overlay/overlay_container";
 import { usePosition } from "@web/core/position/position_hook";
@@ -88,6 +88,10 @@ export class Popover extends Component {
         },
         close: { type: Function },
 
+        // Life-cycle
+        onMounted: { type: Function, optional: true },
+        onWillUnmount: { type: Function, optional: true },
+
         // Styling and semantical props
         animation: { optional: true, type: Boolean },
         arrow: { optional: true, type: Boolean },
@@ -144,7 +148,11 @@ export class Popover extends Component {
         onMounted(() => {
             POPOVERS.set(this.props.target, this.popoverRef.el);
             resizeObserver.observe(this.popoverRef.el);
+            this.props.onMounted?.(this);
         });
+        if (this.props.onWillUnmount) {
+            onWillUnmount(() => this.props.onWillUnmount(this));
+        }
         onWillDestroy(() => POPOVERS.delete(this.props.target));
 
         if (this.props.target.isConnected) {
