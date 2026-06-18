@@ -12,10 +12,9 @@ class HrJob(models.Model):
     _order = 'sequence'
 
     def _recruiter_domain(self):
-        return [
-            ("user_id", "!=", False),
-            ("user_id.share", "=", False),
-        ]
+        # string domain evaluated client-side: '=?' makes the company filter
+        # a no-op when the company is unset
+        return "[('user_id', '!=', False), ('user_id.share', '=', False), ('company_id', '=?', company_id)]"
 
     active = fields.Boolean(default=True)
     name = fields.Char(string='Job Position', required=True, index='trigram', translate=True)
@@ -33,7 +32,6 @@ class HrJob(models.Model):
         'hr.employee',
         "Recruiter",
         domain=_recruiter_domain,
-        check_company=True,
         default=lambda self: self.env.user.employee_id,
         groups="hr.group_hr_user",
         tracking=True,
