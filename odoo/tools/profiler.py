@@ -3,13 +3,22 @@
 import json
 import logging
 import re
+<<<<<<< c71520e5873892c49ca130cffc499ec6f0cd8a20
 import sys
 import threading
 import time
 import tracemalloc
 from contextlib import ExitStack, nullcontext
 from datetime import datetime
+||||||| 8dbe74ed8535b6ed8fe5200ebb91f38d168a6292
+import tracemalloc
+=======
+import sys
+import threading
+import time
+>>>>>>> 81d5dde0febfc33c6d1662d4c6bfb3d5ad3b0768
 
+import psutil
 from psycopg2 import OperationalError
 
 from odoo import tools
@@ -249,12 +258,23 @@ class PeriodicCollector(_BasePeriodicCollector):
 
     name = 'traces_async'
 
+<<<<<<< c71520e5873892c49ca130cffc499ec6f0cd8a20
     def __init__(self, interval=None):
         super().__init__(interval)
         self._last_frame_id = 0  # incremental identifier if the frame has been seen
         self._last_time = 0
 
     def add(self, entry=None, frame=None, check_limit=True):
+||||||| 8dbe74ed8535b6ed8fe5200ebb91f38d168a6292
+    def add(self, entry=None, frame=None):
+=======
+    def start(self):
+        self._memory_profile = self.profiler.memory_profile
+        self._process = self.profiler.process
+        super().start()
+
+    def add(self, entry=None, frame=None):
+>>>>>>> 81d5dde0febfc33c6d1662d4c6bfb3d5ad3b0768
         """ Add an entry (dict) to this collector. """
         now = real_time()
         last_frame_id = self._last_frame_id
@@ -272,11 +292,22 @@ class PeriodicCollector(_BasePeriodicCollector):
         if frame_locals.get('$__PeriodicCollectorId') == last_frame_id:
             # don't save if the frame is exactly the same as the previous one.
             return
+<<<<<<< c71520e5873892c49ca130cffc499ec6f0cd8a20
         frame_locals['$__PeriodicCollectorId'] = self._last_frame_id = last_frame_id + 1
         entry = {'start': now}
         super().add(entry, frame, check_limit=check_limit)
+||||||| 8dbe74ed8535b6ed8fe5200ebb91f38d168a6292
+        self.last_frame = frame
+        super().add(entry=entry, frame=frame)
+=======
+        self.last_frame = frame
+        if self._memory_profile:
+            entry = {'memory': self._process.memory_info().rss, **(entry or {})}
+        super().add(entry=entry, frame=frame)
+>>>>>>> 81d5dde0febfc33c6d1662d4c6bfb3d5ad3b0768
 
 
+<<<<<<< c71520e5873892c49ca130cffc499ec6f0cd8a20
 _lock = threading.Lock()
 
 
@@ -316,6 +347,151 @@ class MemoryCollector(_BasePeriodicCollector):
 
 
 class QwebTracker:
+||||||| 8dbe74ed8535b6ed8fe5200ebb91f38d168a6292
+_lock = threading.Lock()
+
+
+class MemoryCollector(_BasePeriodicCollector):
+
+    name = 'memory'
+    _store = 'others'
+    _min_interval = 0.01  # minimum interval allowed
+    _default_interval = 1
+
+    def start(self):
+        _lock.acquire()
+        tracemalloc.start()
+        super().start()
+
+    def add(self, entry=None, frame=None):
+        """ Add an entry (dict) to this collector. """
+        self._entries.append({
+            'start': real_time(),
+            'memory': tracemalloc.take_snapshot(),
+        })
+
+    def stop(self):
+        super().stop()
+        _lock.release()
+        tracemalloc.stop()
+
+    def post_process(self):
+        for i, entry in enumerate(self._entries):
+            if entry.get("memory", False):
+                entry_statistics = entry["memory"].statistics('traceback')
+                modified_entry_statistics = [{'traceback': list(statistic.traceback._frames),
+                                            'size': statistic.size} for statistic in entry_statistics]
+                self._entries[i] = {"memory_tracebacks": modified_entry_statistics, "start": entry['start']}
+
+
+class SyncCollector(Collector):
+    """
+    Record complete execution synchronously.
+    Note that --limit-memory-hard may need to be increased when launching Odoo.
+    """
+    name = 'traces_sync'
+
+    def start(self):
+        if sys.gettrace() is not None:
+            _logger.error("Cannot start SyncCollector, settrace already set: %s", sys.gettrace())
+        assert not self._processed, "You cannot start SyncCollector after accessing entries."
+        sys.settrace(self.hook)  # todo test setprofile, but maybe not multithread safe
+
+    def stop(self):
+        sys.settrace(None)
+
+    def hook(self, _frame, event, _arg=None):
+        if event == 'line':
+            return
+        entry = {'event': event, 'frame': _format_frame(_frame)}
+        if event == 'call' and _frame.f_back:
+            # we need the parent frame to determine the line number of the call
+            entry['parent_frame'] = _format_frame(_frame.f_back)
+        self.progress(entry, frame=_frame)
+        return self.hook
+
+    def _get_stack_trace(self, frame=None):
+        # Getting the full stack trace is slow, and not useful in this case.
+        # SyncCollector only saves the top frame and event at each call and
+        # recomputes the complete stack at the end.
+        return None
+
+    def post_process(self):
+        # Transform the evented traces to full stack traces. This processing
+        # could be avoided since speedscope will transform that back to
+        # evented anyway, but it is actually simpler to integrate into the
+        # current speedscope logic, especially when mixed with SQLCollector.
+        # We could improve it by saving as evented and manage it later.
+        stack = []
+        for entry in self._entries:
+            frame = entry.pop('frame')
+            event = entry.pop('event')
+            if event == 'call':
+                if stack:
+                    stack[-1] = entry.pop('parent_frame')
+                stack.append(frame)
+            elif event == 'return':
+                stack.pop()
+            entry['stack'] = stack[:]
+        super().post_process()
+
+
+class QwebTracker():
+=======
+class SyncCollector(Collector):
+    """
+    Record complete execution synchronously.
+    Note that --limit-memory-hard may need to be increased when launching Odoo.
+    """
+    name = 'traces_sync'
+
+    def start(self):
+        if sys.gettrace() is not None:
+            _logger.error("Cannot start SyncCollector, settrace already set: %s", sys.gettrace())
+        assert not self._processed, "You cannot start SyncCollector after accessing entries."
+        sys.settrace(self.hook)  # todo test setprofile, but maybe not multithread safe
+
+    def stop(self):
+        sys.settrace(None)
+
+    def hook(self, _frame, event, _arg=None):
+        if event == 'line':
+            return
+        entry = {'event': event, 'frame': _format_frame(_frame)}
+        if event == 'call' and _frame.f_back:
+            # we need the parent frame to determine the line number of the call
+            entry['parent_frame'] = _format_frame(_frame.f_back)
+        self.progress(entry, frame=_frame)
+        return self.hook
+
+    def _get_stack_trace(self, frame=None):
+        # Getting the full stack trace is slow, and not useful in this case.
+        # SyncCollector only saves the top frame and event at each call and
+        # recomputes the complete stack at the end.
+        return None
+
+    def post_process(self):
+        # Transform the evented traces to full stack traces. This processing
+        # could be avoided since speedscope will transform that back to
+        # evented anyway, but it is actually simpler to integrate into the
+        # current speedscope logic, especially when mixed with SQLCollector.
+        # We could improve it by saving as evented and manage it later.
+        stack = []
+        for entry in self._entries:
+            frame = entry.pop('frame')
+            event = entry.pop('event')
+            if event == 'call':
+                if stack:
+                    stack[-1] = entry.pop('parent_frame')
+                stack.append(frame)
+            elif event == 'return':
+                stack.pop()
+            entry['stack'] = stack[:]
+        super().post_process()
+
+
+class QwebTracker():
+>>>>>>> 81d5dde0febfc33c6d1662d4c6bfb3d5ad3b0768
 
     def __init__(self, view_id, arch, cr):
         current_thread = threading.current_thread()  # don't store current_thread on self
@@ -524,6 +700,8 @@ class Profiler:
         self.time_limit = int(self.params.get("time_limit", 0))
         self.done = False
         self.exit_stack = ExitStack()
+        self.process = psutil.Process()
+        self.memory_profile = self.params.get("memory_profile", False)
         self.counter = 0
 
         if db is ...:
