@@ -29,6 +29,7 @@ actions(Check in/Check out) performed by them.
         'views/hr_attendance_kiosk_templates.xml',
         'views/hr_attendance_overtime_rule_views.xml',
         'views/hr_version_views.xml',
+        'views/hr_attendance_overtime_views.xml',
         'security/ir.access.csv',
     ],
     'demo': [
@@ -38,6 +39,7 @@ actions(Check in/Check out) performed by them.
     'assets': {
         'web.assets_backend': [
             'hr_attendance/static/src/**/*.js',
+            'hr_attendance/static/src/fields/*.scss',
             'hr_attendance/static/src/**/*.xml',
             'hr_attendance/static/src/scss/views/*.scss',
             # Don't include dark mode files in light mode
