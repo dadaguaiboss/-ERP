@@ -17,13 +17,6 @@ from odoo.tools.pdf import (
 class IrActionsReport(models.Model):
     _inherit = "ir.actions.report"
 
-    @api.model
-    def _get_product_documents_before_and_after_quote(self, documents):
-        documents_before_quote = documents.filtered(
-            lambda doc: doc.attached_on_sale in {"hidden", "shown_on_product_page"}
-        )
-        return documents_before_quote, documents - documents_before_quote
-
     def _render_qweb_pdf_prepare_streams(self, report_ref, data, res_ids=None):
         """Override to add and fill headers, footers and product documents to the sale quotation."""
         result = super()._render_qweb_pdf_prepare_streams(report_ref, data, res_ids=res_ids)
@@ -90,6 +83,13 @@ class IrActionsReport(models.Model):
                 result[order.id].update({"stream": stream})
 
         return result
+
+    @api.model
+    def _get_product_documents_before_and_after_quote(self, documents):
+        documents_before_quote = documents.filtered(
+            lambda doc: doc.attached_on_sale in {"hidden", "shown_on_product_page"}
+        )
+        return documents_before_quote, documents - documents_before_quote
 
     @api.model
     def _add_documents_to_writer(
