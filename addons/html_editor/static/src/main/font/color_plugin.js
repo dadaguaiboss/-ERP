@@ -74,9 +74,13 @@ export class ColorPlugin extends Plugin {
         color_combination_providers: getColorCombinationFromClass,
 
         /** Predicates */
-        has_format_predicates: (node) => {
-            const el = closestElement(node);
-            if (hasColor(el, "color") || hasColor(el, "backgroundColor")) {
+        has_format_predicates: (editableTargetedNodes) => {
+            if (
+                editableTargetedNodes.some((node) => {
+                    const el = closestElement(node);
+                    return el && (hasColor(el, "color") || hasColor(el, "backgroundColor"));
+                })
+            ) {
                 return true;
             }
         },

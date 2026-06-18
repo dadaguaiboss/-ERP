@@ -327,9 +327,7 @@ export class FormatPlugin extends Plugin {
                 return true;
             }
         }
-        return editableTargetedNodes.some(
-            (node) => this.checkPredicates("has_format_predicates", node) ?? false
-        );
+        return this.checkPredicates("has_format_predicates", editableTargetedNodes) ?? false;
     }
 
     formatSelection(formatName, options) {
