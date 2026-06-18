@@ -340,7 +340,8 @@ class SaleOrder(models.Model):
         """ Override to also block deletion when linked pickings/deliveries exist. """
         super()._unlink_except_draft_or_cancel()
         for order in self:
-            if order.picking_ids:
+            # Only check non-cancelled pickings (cancelled pickings don't orphan records)
+            if order.picking_ids.filtered(lambda p: p.state != 'cancel'):
                 raise UserError(_(
                     "You cannot delete a sales order that has linked delivery orders. "
                     "Please cancel or delete the related pickings first."))

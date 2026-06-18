@@ -1037,7 +1037,8 @@ class SaleOrder(models.Model):
                     "You can not delete a sent quotation or a confirmed sales order."
                     " You must first cancel it."))
             # Block deletion if downstream records exist (invoices, deliveries)
-            if order.invoice_ids:
+            # Only check non-cancelled invoices (cancelled invoices don't orphan records)
+            if order.invoice_ids.filtered(lambda inv: inv.state != 'cancel'):
                 raise UserError(_(
                     "You cannot delete a sales order that has linked invoices. "
                     "Please cancel or delete the related invoices first."))
