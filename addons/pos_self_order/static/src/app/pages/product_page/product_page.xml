@@ -23,8 +23,16 @@
                              <!-- Name & Image -->
                             <div class="d-flex flex-column align-items-center">
                                 <h1 class="mt-kiosk-p-3 mb-3 " t-out="product.name" t-custom-ref="productName"/>
+<<<<<<< 62f264befc90defbeb0d91fc1a1b90f35cc32523
                                 <div t-if="product.showProductImageInSelf" class="o_self_product_image ratio ratio-1x1 rounded-4 w-70 w-m-50 ">
                                     <img class="rounded-4" t-attf-src="/web/image/product.template/{{ product.id }}/image_512?unique=#{product.write_date}" loading="lazy"/>
+||||||| 1333b800a61ad110af447bf35ad0e66a3478d8fd
+                                <div class="o_self_product_image ratio ratio-1x1 rounded-4 w-70 w-m-50 ">
+                                    <img class="rounded-4" t-attf-src="/web/image/product.template/{{ product.id }}/image_512?unique=#{product.write_date}" loading="lazy"/>
+=======
+                                <div class="o_self_product_image ratio ratio-1x1">
+                                    <img class="object-fit-scale rounded-4" t-attf-src="/web/image/product.template/{{ product.id }}/image_512?unique=#{product.write_date}" loading="lazy"/>
+>>>>>>> 965bc548b022adbb1770077bf7c23acfd88cee91
                                 </div>
                             </div>
                         </div>
