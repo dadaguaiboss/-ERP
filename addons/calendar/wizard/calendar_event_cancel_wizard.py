@@ -18,7 +18,7 @@ class CalendarEventCancelWizard(models.TransientModel):
     )
     recurrence_choice = fields.Selection([('self_only', 'This event'), ('future_events', 'This and following events'), ('all_events', 'All the events')], default='self_only')
     requested_action = fields.Selection([('cancel', 'cancel'), ('delete', 'delete')])
-    template_id = fields.Many2one('mail.template', default=lambda self: self.env.ref('calendar.calendar_template_delete_event', raise_if_not_found=False))
+    template_id = fields.Many2one('mail.template', default=lambda self: self.env.ref('calendar.calendar_template_cancel_event', raise_if_not_found=False))
 
     def action_proceed_recurrence_choice(self):
         # Return if there are multiple attendees or if the organizer's partner_id differs

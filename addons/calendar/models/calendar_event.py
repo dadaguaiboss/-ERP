@@ -1195,6 +1195,7 @@ class CalendarEvent(models.Model):
                 'context': {
                     'active_ids': self.ids,
                     'active_model': 'calendar.event',
+                    'default_requested_action': requested_action,
                     'dialog_size': 'small',
                     'next_action': next_action,
                 },

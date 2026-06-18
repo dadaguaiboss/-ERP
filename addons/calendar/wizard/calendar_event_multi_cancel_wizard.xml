@@ -5,7 +5,7 @@
         <field name="model">calendar.event.multi.cancel.wizard</field>
         <field name="arch" type="xml">
             <form string="Cancel Events">
-                <p class="alert alert-warning" role="alert">Are you sure you want to delete those events?</p>
+                <p class="alert alert-warning" role="alert">Are you sure you want to <field name="requested_action" readonly="1"/> those events?</p>
                 Notify attendees of confirmed events<span invisible="is_user_admin"> you organized</span> that the event was canceled?
                 <field name="cancel_wizard_ids" invisible="1">
                     <list>
@@ -16,8 +16,10 @@
                     </list>
                 </field>
                 <footer>
-                    <button string="Send and delete" name="action_send_mails_and_delete" type="object" class="btn-primary"/>
-                    <button string="Delete" name="action_delete" type="object" class="btn-primary"/>
+                    <button string="Send and delete" name="action_send_mails_and_delete" type="object" class="btn-primary" invisible="requested_action != 'delete'"/>
+                    <button string="Delete" name="action_delete" type="object" class="btn-primary" invisible="requested_action != 'delete'"/>
+                    <button string="Send and cancel" name="action_send_mails_and_cancel" type="object" class="btn-primary" invisible="requested_action != 'cancel'"/>
+                    <button string="Cancel" name="action_cancel" type="object" class="btn-primary" invisible="requested_action != 'cancel'"/>
                     <button special="cancel" class="btn-secondary"/>
                 </footer>
             </form>

@@ -33,28 +33,24 @@ export function useCancelCalendarEvent({ model }) {
 /**
  * Display modals to send cancellation emails or chose the deletion type for recurring events.
  */
-export function useDeleteCalendarEvents({ model }) {
+export function useCancelCalendarEvents({ model }) {
     const actionService = useService("action");
-    if (!model.dialog) {
-        model.dialog = useService("dialog");  // To get the default values of the delete confirmation dialog.
-    }
-    const deleteRecordWithConfirmation = useDeleteRecords(model);
     const orm = useService("orm");
 
-    return async ({ records, deleteConfirmationDialogProps }) => {
+    return async ({ requestedAction, records, fallback }) => {
         const declinedAttendeeIds = [];
-        let isDeleteWizardRequired = false;
-        const deleteWizardEventIds = [];
+        let isCancelWizardRequired = false;
+        const cancelWizardEventIds = [];
         for (const record of records) {
             if (user.isAdmin || user.userId === record.data.user_id.id) {
-                deleteWizardEventIds.push(record.resId);
+                cancelWizardEventIds.push(record.resId);
                 const partnerIds = record.data.partner_ids.resIds;
                 if (
                     record.data.start >= luxon.DateTime.now()
                     && !record.data.is_draft
                     && (record.data.recurrency || !(partnerIds.length === 1 && partnerIds[0] === user.partnerId))
                 ) {
-                    isDeleteWizardRequired = true;
+                    isCancelWizardRequired = true;
                 }
             } else {
                 record.selected = false;
@@ -66,13 +62,13 @@ export function useDeleteCalendarEvents({ model }) {
         if (declinedAttendeeIds.length > 0) {
             await orm.call("calendar.attendee", "do_decline", [declinedAttendeeIds]);
         }
-        if (isDeleteWizardRequired) {
-            const actionOpenDeleteWizard = await orm.call("calendar.event", "action_open_delete_wizard", [deleteWizardEventIds]);
-            if (actionOpenDeleteWizard && actionOpenDeleteWizard.type) {
-                actionService.doAction(actionOpenDeleteWizard);
+        if (isCancelWizardRequired) {
+            const actionOpenCancelWizard = await orm.call("calendar.event", "action_open_cancel_wizard", [cancelWizardEventIds, requestedAction]);
+            if (actionOpenCancelWizard && actionOpenCancelWizard.type) {
+                actionService.doAction(actionOpenCancelWizard);
             }
         } else if (records.length > 0) {
-            deleteRecordWithConfirmation(deleteConfirmationDialogProps);
+            fallback();
         } else {
             actionService.doAction("soft_reload");
         }
