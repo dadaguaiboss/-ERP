@@ -174,6 +174,7 @@ function scrollToSelection(selection) {
  * @property { SelectionPlugin['setSelection'] } setSelection
  * @property { SelectionPlugin['isSelectionInEditable'] } isSelectionInEditable
  * @property { SelectionPlugin['isNodeEditable'] } isNodeEditable
+ * @property { SelectionPlugin['isNodeFormattable'] } isNodeFormattable
  * @property { SelectionPlugin['selectAroundNonEditable'] } selectAroundNonEditable
  * @property { SelectionPlugin['selectElement'] } selectElement
  * @property { SelectionPlugin['stageSelection'] } stageSelection
@@ -192,6 +193,7 @@ function scrollToSelection(selection) {
  * @typedef {((node: Node, selection: EditorSelection, range: Range) => boolean | undefined)[]} is_node_fully_selected_predicates
  * @typedef {((ev: Event, char: string, lastSkipped: string) => boolean | undefined)[]} is_char_tangible_for_keyboard_navigation_predicates
  * @typedef {((node: Node) => boolean | undefined)[]} is_node_editable_predicates
+ * @typedef {((node: Node) => boolean | undefined)[]} is_formattable_node_predicates
  *
  * @typedef {((targetedNodes: Node[]) => Node[])[]} targeted_nodes_processors
  */
@@ -217,6 +219,7 @@ export class SelectionPlugin extends Plugin {
         // "collapseIfZWS",
         "isSelectionInEditable",
         "isNodeEditable",
+        "isNodeFormattable",
         "selectAroundNonEditable",
         "selectElement",
         "editableDocumentHasFocus",
@@ -1291,6 +1294,18 @@ export class SelectionPlugin extends Plugin {
         return (
             this.checkPredicates("is_node_editable_predicates", node) ??
             !!node.parentElement?.isContentEditable
+        );
+    }
+
+    /**
+     * Some nodes allow style changes while keeping their contents protected.
+     * Predicates can explicitly allow or deny formattability; editable nodes
+     * are formattable by default when no predicate applies.
+     */
+    isNodeFormattable(node) {
+        return (
+            this.checkPredicates("is_formattable_node_predicates", node) ??
+            this.isNodeEditable(node)
         );
     }
 

@@ -390,9 +390,9 @@ export class ToolbarPlugin extends Plugin {
             this.closeToolbar();
             return;
         }
-        // Prevent toolbar to open if the selection is only non-editable nodes.
+        // Prevent toolbar to open if the selection has no formattable node.
         const targetedNodes = this.dependencies.selection.getTargetedNodes();
-        if (targetedNodes.every((node) => !this.dependencies.selection.isNodeEditable(node))) {
+        if (targetedNodes.every((node) => !this.dependencies.selection.isNodeFormattable(node))) {
             this.closeToolbar();
             return;
         }
@@ -432,7 +432,7 @@ export class ToolbarPlugin extends Plugin {
         return targetedNodes
             .filter(
                 (node) =>
-                    this.dependencies.selection.isNodeEditable(node) &&
+                    this.dependencies.selection.isNodeFormattable(node) &&
                     (node.nodeType !== Node.TEXT_NODE || (!isEmptyTextNode(node) && !isZWS(node)))
             )
             .filter((node) => {
