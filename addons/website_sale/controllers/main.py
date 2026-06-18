@@ -697,10 +697,27 @@ class WebsiteSale(payment_portal.PaymentPortal):
                 indent=2,
             )
         values.update(self._get_additional_shop_values(values, **post))
-
         values["default_expand_filter_sections"] = nb_filter_sections < MAX_EXPANDED_FILTER_SECTIONS
 
         return request.render("website_sale.products", values)
+
+    @route(["/shop/product_reload"], type="jsonrpc", auth="public", website=True)
+    def shop_product_reload(
+        self, page=0, category=None, search="", min_price=0.0, max_price=0.0, tags="", **post
+    ):
+        response = self.shop(
+            page=page,
+            category=category,
+            search=search,
+            min_price=min_price,
+            max_price=max_price,
+            tags=tags,
+            **post,
+        )
+        html_content = response.render()
+        count = response.qcontext.get("search_count", 0)
+
+        return {"count": count, "html": str(html_content)}
 
     @route(
         [
@@ -2089,7 +2106,10 @@ class WebsiteSale(payment_portal.PaymentPortal):
 
     @staticmethod
     def _populate_currency_and_pricelist(kwargs):
-        kwargs.update({"currency_id": request.env.website.currency_id.id, "pricelist_id": request.pricelist.id})
+        kwargs.update({
+            "currency_id": request.env.website.currency_id.id,
+            "pricelist_id": request.pricelist.id,
+        })
 
     @staticmethod
     def _validate_and_get_category(category):
