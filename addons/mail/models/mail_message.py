@@ -71,7 +71,7 @@ class MailMessage(models.Model):
     _name = 'mail.message'
     _inherit = ["bus.listener.mixin"]
     _description = 'Message'
-    _order = 'id desc'
+    _order = 'date desc, id desc'
     _rec_name = 'subject'
 
     @api.model
@@ -980,16 +980,16 @@ class MailMessage(models.Model):
             domain &= message_domain
             res["count"] = self.search_count(domain)
         if around is not None:
-            messages_before = self.search(domain & Domain('id', '<=', around), limit=limit // 2, order="id DESC")
-            messages_after = self.search(domain & Domain('id', '>', around), limit=limit // 2, order='id ASC')
-            return {**res, "messages": (messages_after + messages_before).sorted('id', reverse=True)}
+            messages_before = self.search(domain & Domain('id', '<=', around), limit=limit // 2, order="date DESC, id DESC")
+            messages_after = self.search(domain & Domain('id', '>', around), limit=limit // 2, order='date ASC, id ASC')
+            return {**res, "messages": (messages_after + messages_before).sorted('date', reverse=True)}
         if before:
             domain &= Domain('id', '<', before)
         if after:
             domain &= Domain('id', '>', after)
-        res["messages"] = self.search(domain, limit=limit, order='id ASC' if after else 'id DESC')
+        res["messages"] = self.search(domain, limit=limit, order='date DESC, id DESC' if not after else 'date ASC, id ASC')
         if after:
-            res["messages"] = res["messages"].sorted('id', reverse=True)
+            res["messages"] = res["messages"].sorted('date', reverse=True)
         return res
 
     def _get_tracking_values_domain(self, search_term):
