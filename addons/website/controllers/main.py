@@ -28,6 +28,7 @@ from odoo.http import request
 from odoo.http.router import serve_ir_http
 from odoo.http.session import SessionExpiredException
 from odoo.http.stream import STATIC_CACHE_LONG
+from odoo.modules.module import get_manifest
 from odoo.tools import OrderedSet, py_to_js_locale
 from odoo.tools import html_escape as escape
 from odoo.tools.image import hex_to_rgb
@@ -104,6 +105,33 @@ CONFIGURATOR_PREVIEW_FALLBACK_IMAGES = {
         ('s_banner_connected_default_image', 's_cover_default_image'),
     ]
 }
+
+
+def _get_theme_preview_image_urls(theme_name):
+    """Map theme attachment keys to their static URLs for preview rendering.
+
+    Theme previews are rendered without installing the theme, so the
+    website-specific ``ir.attachment`` records do not exist yet.
+    """
+    image_urls = {}
+    manifest = get_manifest(theme_name) or {}
+    for data_path in manifest.get('data', []):
+        if not data_path.startswith('views/images') or not data_path.endswith('.xml'):
+            continue
+        try:
+            with tools.file_open(f'{theme_name}/{data_path}', 'rb') as file:
+                tree = etree.parse(file)
+        except (FileNotFoundError, etree.ParserError, etree.XMLSyntaxError):
+            continue
+        for record in tree.xpath("//record[@model='theme.ir.attachment']"):
+            key_el = record.find("field[@name='key']")
+            url_el = record.find("field[@name='url']")
+            if (
+                key_el is not None and key_el.text
+                and url_el is not None and url_el.text
+            ):
+                image_urls[key_el.text] = url_el.text
+    return image_urls
 
 
 class QueryURL:
@@ -486,7 +514,7 @@ class Website(Home):
             return {}
         return request.env['website'].configurator_get_images(industry_id, theme_name)
 
-    def _get_theme_static_preview_image_url(self, theme_name, image_name):
+    def _get_theme_static_preview_image_url(self, theme_name, image_name, theme_image_urls=None):
         """Find an image directly in the theme static preview files.
 
         :param str theme_name: name of the previewed theme
@@ -497,6 +525,8 @@ class Website(Home):
         if not theme_name:
             return None
         image_name = urllib.parse.unquote(image_name).split('?', 1)[0]
+        if image_url := (theme_image_urls or {}).get(image_name):
+            return image_url
         image_basename = image_name.split('.', 1)[1] if '.' in image_name else image_name
         image_basename = image_basename.rsplit('/', 1)[-1]
         image_extension_index = image_basename.rfind('.')
@@ -526,7 +556,7 @@ class Website(Home):
                         continue
         return None
 
-    def _get_configurator_preview_image_url(self, theme_name, images_map, image_name):
+    def _get_configurator_preview_image_url(self, theme_name, images_map, image_name, theme_image_urls=None):
         """Return the replacement URL for a preview image.
 
         :param str theme_name: name of the previewed theme
@@ -541,7 +571,7 @@ class Website(Home):
         image_url = images_map.get(image_name)
         if image_url:
             return image_url.replace('/small/', '/')
-        return self._get_theme_static_preview_image_url(theme_name, image_name)
+        return self._get_theme_static_preview_image_url(theme_name, image_name, theme_image_urls)
 
     def _apply_configurator_preview_images(self, final_html, theme_name, images_map):
         """Replace preview image URLs with industry-specific images.
@@ -552,18 +582,23 @@ class Website(Home):
         :return: preview HTML with updated image URLs
         :rtype: str
         """
+        theme_image_urls = _get_theme_preview_image_urls(theme_name)
         for image_url in set(re.findall(r'/web/image/[^"\'\s,)]+', final_html)):
             mapped_image_url = self._get_configurator_preview_image_url(
                 theme_name,
                 images_map,
                 image_url.replace('/web/image/', '', 1),
+                theme_image_urls,
             )
             if mapped_image_url:
                 final_html = final_html.replace(image_url, mapped_image_url)
 
+        base_url = request.httprequest.host_url.rstrip('/')
         shape_urls = set(re.findall(r'/html_editor/image_shape/([^/"\']+)/([^"\'\s)]+)', final_html))
         for image_name, shape_path in shape_urls:
-            mapped_image_url = self._get_configurator_preview_image_url(theme_name, images_map, image_name)
+            mapped_image_url = self._get_configurator_preview_image_url(
+                theme_name, images_map, image_name, theme_image_urls
+            )
             if not mapped_image_url:
                 continue
             if (
@@ -576,14 +611,18 @@ class Website(Home):
             module, _, shape_filename = shape_file_path.partition('/')
             if not shape_filename:
                 continue
-            shaped_url = f'/html_editor/image_shape_url/{module}/{shape_filename}'
+            shaped_url = f'{base_url}/html_editor/image_shape_url/{module}/{shape_filename}'
             image_url = (
-                f"{request.httprequest.host_url.rstrip('/')}{mapped_image_url}"
+                f'{base_url}{mapped_image_url}'
                 if mapped_image_url.startswith('/')
                 else mapped_image_url
             )
             image_query = werkzeug.urls.url_encode({'image_url': image_url})
-            shaped_url = f'{shaped_url}?{shape_query}&{image_query}' if shape_query else f'{shaped_url}?{image_query}'
+            shaped_url = (
+                f'{shaped_url}?{shape_query}&{image_query}'
+                if shape_query
+                else f'{shaped_url}?{image_query}'
+            )
             final_html = final_html.replace(shape_src, shaped_url)
         return final_html
 
