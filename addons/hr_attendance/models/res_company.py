@@ -3,7 +3,6 @@
 import uuid
 
 from odoo import fields, models, api
-from odoo.fields import Domain
 from odoo.tools.urls import urljoin as url_join
 
 
@@ -43,6 +42,14 @@ class ResCompany(models.Model):
     auto_check_out_tolerance = fields.Float(default=2, export_string_translation=False)
     auto_check_out_specific_time = fields.Float(default=20.0, export_string_translation=False)
     absence_management = fields.Boolean(string="Absence Management", default=False)
+    attendance_work_entry_type_id = fields.Many2one(
+        'hr.work.entry.type',
+        string="Attendance Work Entry Type",
+        domain=[('requires_allocation', '=', False)],
+        default=lambda self: self._get_default_attendance_work_entry_type(),
+        help="Work entry type assigned to attendances and read by the time rule engine.",
+    )
+
     attendance_device_tracking = fields.Boolean(string="Device & Location Tracking", default=False)
     attendance_capture_check_in = fields.Boolean(string="Take Pictures on Check-In", default=False)
 
@@ -80,22 +87,7 @@ class ResCompany(models.Model):
             self.env.cr.execute_values(query, values_args)
 
     def write(self, vals):
-        search_domain = Domain.FALSE  # Overtime to generate
-        # Also recompute if the threshold have changed
-        if 'overtime_company_threshold' in vals or 'overtime_employee_threshold' in vals:
-            # If we modify the thresholds only
-            search_domain = Domain.OR(
-                Domain('employee_id.company_id', '=', company.id)
-                for company in self
-                if (vals.get('overtime_company_threshold') != company.overtime_company_threshold)
-                or (vals.get('overtime_employee_threshold') != company.overtime_employee_threshold)
-            )
-
-        res = super().write(vals)
-        if not search_domain.is_false():
-            self.env['hr.attendance'].search(search_domain)._update_overtime()
-
-        return res
+        return super().write(vals)
 
     def _regenerate_attendance_kiosk_key(self):
         self.ensure_one()
