@@ -968,7 +968,9 @@ class AccountMoveLine(models.Model):
             tax_ids = tax_ids._filter_taxes_by_company(self.company_id)
 
         if tax_ids and self.move_id.fiscal_position_id:
-            tax_ids = self.move_id.fiscal_position_id.map_tax(tax_ids)
+            # Taxes with empty fiscal_position_ids apply to every FP. Preserve those already on the line across the recompute.
+            extra_all_taxes = self.tax_ids.filtered(lambda t: not t.fiscal_position_ids)
+            tax_ids = self.move_id.fiscal_position_id.map_tax(tax_ids) | extra_all_taxes
 
         return tax_ids.with_env(self.env) if tax_ids else tax_ids
 
